@@ -49,3 +49,8 @@ The base schema, RLS policies, storage policies, and `create_order` RPC definiti
 ## Existing data
 
 No base-schema migration is available in this checkout, and no data migration is performed here. Before retiring Atlas or Clerk, export and separately migrate the products, orders, addresses, user profiles, and any product media that must be retained. New Supabase accounts do not inherit Clerk passwords or seller roles. The fixed marketing illustrations in `assets/assets.js` still reference existing Cloudinary URLs; only newly managed product media is uploaded to Supabase Storage in this change.
+
+## Pagos con Deuna (Banco Pichincha)
+
+- Aplica `migrations/20261203120000_deuna_payments.sql`. Agrega las columnas de pago de Deuna a `orders` y un trigger que impide que los clientes cambien `is_paid`, `status` o los campos de pago desde la API.
+- Variables de entorno (solo del servidor): `DEUNA_PRIVATE_API_KEY`, `DEUNA_API_URL` (por defecto `https://api.sandbox.deuna.io`; producción `https://api.deuna.io`), `DEUNA_STORE_CODE` (por defecto `all`) y `SUPABASE_SERVICE_ROLE_KEY`. La clave service_role solo se usa para escribir el estado de pago confirmado por Deuna; nunca debe exponerse al cliente.

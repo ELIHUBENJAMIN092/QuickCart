@@ -123,8 +123,13 @@ const MyOrders = () => {
                       {order.date ? new Date(order.date).toLocaleDateString("es-EC") : "Fecha no disponible"}
                     </p>
                     <p className={`mt-2 text-xs font-semibold ${order.isPaid ? "text-brand-success" : "text-amber-700"}`}>
-                      {order.isPaid ? "Pago confirmado" : "Pago pendiente · contra entrega"}
+                      {order.isPaid ? "Pago confirmado" : order.payment_provider === "deuna" ? "Pago pendiente · Deuna" : "Pago pendiente · contra entrega"}
                     </p>
+                    {!order.isPaid && order.payment_provider === "deuna" && (
+                      <Link href={`/pago/${order._id}`} className="mt-2 inline-block text-xs font-semibold uppercase tracking-[0.12em] text-brand-accent hover:underline">
+                        Pagar con Deuna
+                      </Link>
+                    )}
                   </div>
                 </article>
               );

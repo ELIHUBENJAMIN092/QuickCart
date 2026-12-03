@@ -197,9 +197,9 @@ const OrderSummary = () => {
       );
       if (!data.success) throw new Error(data.message || "No se pudo crear la orden.");
 
-      toast.success("Orden creada con éxito.");
+      toast.success("Orden creada. Completa el pago con Deuna.");
       clearCart();
-      router.push("/order-placed");
+      router.push(`/pago/${data.orderId}`);
     } catch (error) {
       toast.error(error.response?.data?.message || error.message || "No se pudo crear la orden.");
     } finally {
@@ -297,12 +297,19 @@ const OrderSummary = () => {
         </p>
       </div>
 
+      <div className="mt-6 border border-brand-line bg-white p-4">
+        <p className="text-xs font-semibold uppercase tracking-[0.14em] text-brand-ink">Método de pago</p>
+        <p className="mt-2 text-sm leading-6 text-brand-charcoal">
+          Deuna (Banco Pichincha). Paga escaneando un código QR desde tu app Deuna. Tu orden se confirma cuando el pago es aprobado.
+        </p>
+      </div>
+
       <button
         type="submit"
         disabled={submitting || cartSaving}
-        className="mt-6 w-full bg-brand-accent py-4 text-[12px] font-semibold uppercase tracking-[0.14em] text-white transition hover:bg-brand-ink disabled:cursor-wait disabled:opacity-60"
+        className="mt-4 w-full bg-brand-accent py-4 text-[12px] font-semibold uppercase tracking-[0.14em] text-white transition hover:bg-brand-ink disabled:cursor-wait disabled:opacity-60"
       >
-        {submitting ? "Procesando orden..." : cartSaving ? "Guardando carrito..." : "Finalizar compra"}
+        {submitting ? "Procesando orden..." : cartSaving ? "Guardando carrito..." : "Continuar con Deuna"}
       </button>
     </form>
   );

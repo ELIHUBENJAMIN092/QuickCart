@@ -15,7 +15,7 @@ export async function GET(request) {
   const offset = Number.isFinite(requestedOffset) && requestedOffset >= 0 ? Math.min(requestedOffset, 1_000_000) : 0;
 
   const columns =
-    "id, user_id, amount, is_paid, status, address, created_at, updated_at, order_items(id, product_id, product_name, product_image, unit_price, quantity)";
+    "id, user_id, amount, is_paid, status, payment_provider, address, created_at, updated_at, order_items(id, product_id, product_name, product_image, unit_price, quantity)";
 
   let { data, error, count } = await supabase
     .from("orders")
