@@ -13,12 +13,12 @@
     "incremental": true,
     "module": "esnext",
     "esModuleInterop": true,
-    "moduleResolution": "node",
-    "baseUrl": ".",
+    "moduleResolution": "bundler",
     "paths": {
       "@/*": ["./*"]
     },
     "resolveJsonModule": true,
+    "types": ["jest", "node"],
     "isolatedModules": true,
     "jsx": "preserve",
     "plugins": [

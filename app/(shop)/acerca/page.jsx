@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Mail, MapPin, Phone } from "lucide-react";
 import BrandCarousel from "@/components/BrandLogos";
 import WhatsAppContacts from "@/components/WhatsAppContacts";
+import TechnicalService from "@/components/TechnicalService";
 import { assets } from "@/assets/assets";
 import Container from "@/components/ui/Container";
 
@@ -82,6 +83,7 @@ export default function AboutPage() {
             <p className="mt-7 text-sm text-brand-muted">¿Prefieres explorar primero? <Link href="/all-products" className="font-semibold text-brand-accent hover:underline">Visita nuestro catálogo.</Link></p>
           </Container>
         </section>
+        <TechnicalService />
       </main>
       <BrandCarousel />
     </>

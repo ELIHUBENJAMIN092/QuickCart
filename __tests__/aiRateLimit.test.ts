@@ -28,7 +28,7 @@ describe("chat rate limit", () => {
     const originalUrl = process.env.UPSTASH_REDIS_REST_URL;
     const originalToken = process.env.UPSTASH_REDIS_REST_TOKEN;
     const errorSpy = jest.spyOn(console, "error").mockImplementation(() => {});
-    process.env.NODE_ENV = "production";
+    (process.env as Record<string, string | undefined>).NODE_ENV = "production";
     delete process.env.UPSTASH_REDIS_REST_URL;
     delete process.env.UPSTASH_REDIS_REST_TOKEN;
 
@@ -38,7 +38,7 @@ describe("chat rate limit", () => {
         unavailable: true,
       });
     } finally {
-      process.env.NODE_ENV = originalNodeEnv;
+      (process.env as Record<string, string | undefined>).NODE_ENV = originalNodeEnv;
       if (originalUrl === undefined) delete process.env.UPSTASH_REDIS_REST_URL;
       else process.env.UPSTASH_REDIS_REST_URL = originalUrl;
       if (originalToken === undefined) delete process.env.UPSTASH_REDIS_REST_TOKEN;
