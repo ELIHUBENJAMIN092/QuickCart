@@ -1,6 +1,8 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import Link from "next/link";
+import { ArrowRight, Tag } from "lucide-react";
 import ProductCard from "./ProductCard";
 import { useAppContext } from "@/context/AppContext";
 import Container from "@/components/ui/Container";
@@ -41,6 +43,11 @@ export default function HomeProducts() {
                 {tab.label}
               </button>
             ))}
+            {activeTab === "offers" && (
+              <Link href="/ofertas" className="ml-auto inline-flex items-center gap-2 py-4 text-[11px] font-semibold uppercase tracking-[0.14em] text-brand-accent transition hover:text-brand-ink">
+                <Tag size={15} /> Ver página de ofertas <ArrowRight size={15} />
+              </Link>
+            )}
           </div>
         </Container>
       </div>

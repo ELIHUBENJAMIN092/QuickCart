@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { AlertTriangle, ArrowDown, ArrowUp, CheckCircle2, Download, Eye, GripVertical, Package, PackageOpen, Pencil, Plus, Search, Trash2, XCircle } from "lucide-react";
+import { AlertTriangle, ArrowDown, ArrowUp, CheckCircle2, Download, Eye, GripVertical, Package, PackageOpen, Pencil, Plus, Search, Sparkles, Tag, Trash2, XCircle } from "lucide-react";
 import axios from "axios";
 import toast from "react-hot-toast";
 import { useAppContext } from "@/context/AppContext";
@@ -31,6 +31,7 @@ export default function ProductList() {
   const [stockFilter, setStockFilter] = useState("all");
   const [sortBy, setSortBy] = useState("store");
   const [deletingId, setDeletingId] = useState("");
+  const [flagging, setFlagging] = useState("");
   const [reordering, setReordering] = useState(false);
   const [dragId, setDragId] = useState("");
   const [overId, setOverId] = useState("");
@@ -169,6 +170,28 @@ export default function ProductList() {
     }
   };
 
+  const toggleFlag = async (product, flag) => {
+    const isOffer = flag === "isOffer";
+    const currentValue = isOffer ? product.is_offer === true : product.is_new === true;
+    setFlagging(`${product._id}:${flag}`);
+    try {
+      const token = await getToken();
+      const { data } = await axios.patch(
+        `/api/product/tags/${product._id}`,
+        { [flag]: !currentValue },
+        { headers: { Authorization: `Bearer ${token}` } }
+      );
+      if (!data.success) throw new Error(data.message);
+      setProducts((current) => current.map((item) => (item._id === product._id ? data.product : item)));
+      await fetchProductData();
+      toast.success(isOffer ? (currentValue ? "Oferta quitada." : "Producto marcado en oferta.") : (currentValue ? "Etiqueta Nuevo quitada." : "Producto marcado como nuevo."));
+    } catch (error) {
+      toast.error(error.response?.data?.message || error.message || "No se pudo actualizar la etiqueta.");
+    } finally {
+      setFlagging("");
+    }
+  };
+
   const exportInventory = () => {
     const rows = [
       ["Nombre", "Categoría", "Subcategoría", "Precio", "Precio oferta", "Stock"],
@@ -190,8 +213,22 @@ export default function ProductList() {
     URL.revokeObjectURL(url);
   };
 
+  const renderFlagButtons = (product) => {
+    const busy = flagging.startsWith(`${product._id}:`);
+    const offerOn = product.is_offer === true;
+    const newOn = product.is_new === true;
+    const offerBlocked = !offerOn && !hasActiveOffer(product);
+    return (
+      <>
+        <button type="button" onClick={() => toggleFlag(product, "isOffer")} disabled={busy || offerBlocked} aria-pressed={offerOn} title={offerBlocked ? "Define un precio de oferta menor al normal para marcar oferta" : offerOn ? "Quitar oferta" : "Marcar oferta"} aria-label={`${offerOn ? "Quitar oferta de" : "Marcar oferta en"} ${product.name}`} className={`grid h-10 w-10 place-items-center rounded-xl border transition disabled:cursor-not-allowed disabled:opacity-40 sm:h-9 sm:w-9 ${offerOn ? "border-brand-sale bg-brand-sale text-white" : "border-brand-line text-brand-muted hover:border-brand-sale hover:text-brand-sale"}`}><Tag size={16} /></button>
+        <button type="button" onClick={() => toggleFlag(product, "isNew")} disabled={busy} aria-pressed={newOn} title={newOn ? "Quitar etiqueta Nuevo" : "Marcar como nuevo"} aria-label={`${newOn ? "Quitar etiqueta nuevo de" : "Marcar como nuevo"} ${product.name}`} className={`grid h-10 w-10 place-items-center rounded-xl border transition disabled:cursor-not-allowed disabled:opacity-40 sm:h-9 sm:w-9 ${newOn ? "border-brand-success bg-brand-success text-white" : "border-brand-line text-brand-muted hover:border-brand-success hover:text-brand-success"}`}><Sparkles size={16} /></button>
+      </>
+    );
+  };
+
   const renderActions = (product) => (
     <div className="flex items-center gap-1.5">
+      {renderFlagButtons(product)}
       <button onClick={() => router.push(`/product/${product._id}`)} title="Ver en tienda" aria-label={`Ver ${product.name} en tienda`} className="grid h-10 w-10 place-items-center rounded-xl border border-brand-line text-brand-muted transition hover:border-brand-accent hover:text-brand-accent sm:h-9 sm:w-9"><Eye size={16} /></button>
       <button onClick={() => router.push(`/seller/edit-product/${product._id}`)} title="Editar producto" aria-label={`Editar ${product.name}`} className="grid h-10 w-10 place-items-center rounded-xl border border-brand-line text-brand-accent transition hover:bg-brand-sand sm:h-9 sm:w-9"><Pencil size={16} /></button>
       <button onClick={() => handleDelete(product._id)} disabled={deletingId === product._id} title="Eliminar producto" aria-label={`Eliminar ${product.name}`} className="grid h-10 w-10 place-items-center rounded-xl border border-brand-line text-brand-sale transition hover:bg-red-50 disabled:opacity-40 sm:h-9 sm:w-9"><Trash2 size={16} /></button>
@@ -215,7 +252,7 @@ export default function ProductList() {
     <div className="flex flex-1 flex-col justify-between">
       {loading ? <Loading /> : (
         <main className="w-full p-4 sm:p-6 md:p-8">
-          <div className="mx-auto w-full max-w-6xl">
+          <div className="mx-auto w-full">
             <PageHeader
               className="mb-6"
               eyebrow="Administración · Inventario"
@@ -223,8 +260,8 @@ export default function ProductList() {
               description="Gestiona el catálogo, el stock y la publicación de tus productos."
               actions={(
                 <>
-                  <button onClick={exportInventory} className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl border border-brand-line bg-white px-4 py-2.5 text-xs font-semibold text-brand-charcoal transition hover:border-brand-accent hover:text-brand-accent sm:flex-none"><Download size={15} /> Exportar CSV</button>
-                  <Link href="/seller" className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl bg-brand-accent px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-brand-accent-hover sm:flex-none"><Plus size={16} /> Añadir producto</Link>
+                  <button onClick={exportInventory} className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-brand-line bg-white px-4 py-2.5 text-xs font-semibold text-brand-charcoal transition hover:border-brand-accent hover:text-brand-accent sm:w-auto"><Download size={15} /> Exportar CSV</button>
+                  <Link href="/seller" className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-brand-accent px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-brand-accent-hover sm:w-auto"><Plus size={16} /> Añadir producto</Link>
                 </>
               )}
             />
@@ -276,7 +313,7 @@ export default function ProductList() {
 
               <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-xs text-brand-muted">
                 <span className="rounded-full bg-brand-sand px-2.5 py-1 font-medium text-brand-charcoal">{filteredProducts.length} de {products.length} productos</span>
-                {sortBy === "store" && <span className="min-w-0 flex-1 basis-full text-[11px] leading-4 sm:basis-auto"><span className="hidden lg:inline">Arrastra las filas o usa las flechas para cambiar el orden en la tienda.</span><span className="lg:hidden">Usa las flechas para cambiar el orden en la tienda.</span>{(search || categoryFilter || stockFilter !== "all") && " Con filtros activos, solo se reordenan los productos visibles."}</span>}
+                {sortBy === "store" && <span className="min-w-0 flex-1 basis-full text-[11px] leading-4 sm:basis-auto"><span className="hidden 2xl:inline">Arrastra las filas o usa las flechas para cambiar el orden en la tienda.</span><span className="2xl:hidden">Usa las flechas para cambiar el orden en la tienda.</span>{(search || categoryFilter || stockFilter !== "all") && " Con filtros activos, solo se reordenan los productos visibles."}</span>}
                 {(search || categoryFilter || stockFilter !== "all") && <button onClick={clearFilters} className="rounded-full px-2 py-1 font-medium text-brand-accent hover:underline">Limpiar filtros</button>}
               </div>
 
@@ -289,7 +326,7 @@ export default function ProductList() {
                 </div>
               ) : (
                 <>
-                  <div className="hidden overflow-x-auto lg:block">
+                  <div className="hidden overflow-x-auto 2xl:block">
                     <table className="w-full min-w-[850px]">
                       <thead className="bg-brand-sand/60 text-left text-[10px] uppercase tracking-wider text-brand-muted">
                         <tr>{sortBy === "store" && <th className="w-36 py-3 pl-5 font-semibold">Orden</th>}<th className="px-5 py-3 font-semibold">Producto</th><th className="px-4 py-3 font-semibold">Categoría</th><th className="px-4 py-3 font-semibold">Precio</th><th className="px-4 py-3 font-semibold">Stock</th><th className="px-5 py-3 text-right font-semibold">Acciones</th></tr>
@@ -316,13 +353,13 @@ export default function ProductList() {
                             <td className="px-4 py-3 text-xs text-brand-charcoal">{getCategoryName(product.category)}{product.subcategory && <span className="mt-1 block text-[10px] text-brand-muted">{getSubcategoryName(product.category, product.subcategory)}</span>}</td>
                             <td className="whitespace-nowrap px-4 py-3 text-xs"><span className="font-semibold text-brand-ink">{currency}{getEffectiveUnitPrice(product).toFixed(2)}</span>{hasActiveOffer(product) && <span className="ml-2 text-brand-muted line-through">{currency}{Number(product.price).toFixed(2)}</span>}</td>
                             <td className="px-4 py-3"><span className={`inline-flex whitespace-nowrap rounded-full px-2.5 py-1 text-[10px] font-semibold ${Number(product.stock) > 5 ? "bg-brand-success/10 text-brand-success" : Number(product.stock) > 0 ? "bg-amber-50 text-amber-700" : "bg-red-50 text-brand-sale"}`}>{Number(product.stock) > 0 ? `${product.stock} unidades` : "Agotado"}</span></td>
-                            <td className="px-5 py-3"><div className="flex justify-end">{renderActions(product)}</div></td>
+                            <td className="whitespace-nowrap px-5 py-3"><div className="flex justify-end">{renderActions(product)}</div></td>
                           </tr>
                         ))}
                       </tbody>
                     </table>
                   </div>
-                  <div className="divide-y divide-brand-line lg:hidden">
+                  <div className="divide-y divide-brand-line 2xl:hidden">
                     {filteredProducts.map((product, index) => (
                       <article key={product._id} className="p-4">
                         <div className="flex gap-3">
@@ -337,21 +374,19 @@ export default function ProductList() {
                               </div>
                               <span className={`shrink-0 rounded-full px-2 py-1 text-[10px] font-semibold ${Number(product.stock) > 5 ? "bg-brand-success/10 text-brand-success" : Number(product.stock) > 0 ? "bg-amber-50 text-amber-700" : "bg-red-50 text-brand-sale"}`}>{Number(product.stock) > 0 ? `${product.stock} u.` : "Agotado"}</span>
                             </div>
-                            <div className="mt-3 flex flex-wrap items-end justify-between gap-2">
-                              <div className="min-w-0">
-                                <p className="text-sm font-semibold text-brand-ink">{currency}{getEffectiveUnitPrice(product).toFixed(2)}</p>
-                                {hasActiveOffer(product) && <p className="text-[10px] text-brand-muted line-through">{currency}{Number(product.price).toFixed(2)}</p>}
-                              </div>
-                              {renderActions(product)}
+                            <div className="mt-2 flex flex-wrap items-baseline gap-x-2">
+                              <p className="text-sm font-semibold text-brand-ink">{currency}{getEffectiveUnitPrice(product).toFixed(2)}</p>
+                              {hasActiveOffer(product) && <p className="text-[10px] text-brand-muted line-through">{currency}{Number(product.price).toFixed(2)}</p>}
                             </div>
-                            {sortBy === "store" && (
-                              <div className="mt-3 flex items-center justify-between gap-2 border-t border-brand-line pt-3">
-                                <span className="text-[11px] font-medium text-brand-muted">Posición {index + 1}</span>
-                                {renderMoveButtons(index)}
-                              </div>
-                            )}
                           </div>
                         </div>
+                        <div className="mt-3 flex justify-end">{renderActions(product)}</div>
+                        {sortBy === "store" && (
+                          <div className="mt-3 flex items-center justify-between gap-2 border-t border-brand-line pt-3">
+                            <span className="text-[11px] font-medium text-brand-muted">Posición {index + 1}</span>
+                            {renderMoveButtons(index)}
+                          </div>
+                        )}
                       </article>
                     ))}
                   </div>

@@ -7,11 +7,13 @@ import { useAppContext } from "@/context/AppContext";
 import { getCategoryName, getSubcategoryName } from "@/lib/categories";
 import Badge from "@/components/ui/Badge";
 import Price from "@/components/ui/Price";
+import { getDiscountPercent } from "@/lib/pricing";
 
 export default function ProductCard({ product }) {
   const { currency, addToCart, commerceEnabled, user } = useAppContext();
   const canShop = Boolean(commerceEnabled && user);
   const hasOffer = canShop && product.is_offer === true;
+  const discountPercent = hasOffer ? getDiscountPercent(product) : 0;
   const image = product.image?.[0];
   const secondaryImage = product.image?.[1] || image;
   const soldOut = Number(product.stock) <= 0;
@@ -38,6 +40,9 @@ export default function ProductCard({ product }) {
             <Image src={image} alt={product.name} fill sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw" className={`object-contain p-5 transition duration-500 group-hover:scale-105 sm:p-7 ${product.image?.[1] ? "group-hover:opacity-0" : ""}`} />
             {product.image?.[1] && <Image src={secondaryImage} alt="" fill sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw" className="object-contain p-5 opacity-0 transition duration-500 group-hover:scale-[1.03] group-hover:opacity-100 sm:p-7" />}
           </>
+        )}
+        {discountPercent > 0 && (
+          <span className="absolute right-2 top-2 z-10 rounded-md bg-brand-sale px-2 py-1 text-xs font-bold text-white shadow-sm sm:right-3 sm:top-3">-{discountPercent}%</span>
         )}
         <span className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 whitespace-nowrap rounded-lg bg-white/95 px-5 py-2.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-brand-ink opacity-0 shadow-lg shadow-brand-ink/10 transition group-hover:opacity-100 max-lg:hidden">
           Ver producto

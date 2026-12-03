@@ -1,10 +1,10 @@
-import { getEffectiveUnitPrice, hasActiveOffer } from "@/lib/pricing";
+import { getDiscountPercent, getEffectiveUnitPrice, hasActiveOffer } from "@/lib/pricing";
 
 export default function Price({ price, offerPrice, currency = "$", className = "" }) {
   const product = { price, offerPrice };
   const hasDiscount = hasActiveOffer(product);
   const current = getEffectiveUnitPrice(product);
-  const discount = hasDiscount ? Math.round((1 - current / Number(price)) * 100) : 0;
+  const discount = getDiscountPercent(product);
   const format = (amount) =>
     `${currency || "$"}${Number(amount || 0).toLocaleString("es-EC", {
       minimumFractionDigits: 2,

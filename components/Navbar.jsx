@@ -418,7 +418,7 @@ export default function Navbar({ initialBanner }) {
                   placeholder="¿Qué estás buscando?"
                   autoComplete="off"
                   aria-label="Buscar"
-                  className="min-w-0 flex-1 bg-transparent text-sm text-brand-ink outline-none placeholder:text-brand-muted [&::-webkit-search-cancel-button]:hidden"
+                  className="min-w-0 flex-1 bg-transparent text-sm text-brand-ink outline-none focus-visible:outline-none placeholder:text-brand-muted [&::-webkit-search-cancel-button]:hidden"
                 />
                 {search && (
                   <button
@@ -1133,7 +1133,7 @@ export default function Navbar({ initialBanner }) {
                   onChange={(event) => setSearch(event.target.value)}
                   placeholder="¿Qué estás buscando?"
                   autoComplete="off"
-                  className="min-w-0 flex-1 bg-transparent text-sm text-brand-ink outline-none placeholder:text-brand-muted [&::-webkit-search-cancel-button]:hidden"
+                  className="min-w-0 flex-1 bg-transparent text-sm text-brand-ink outline-none focus-visible:outline-none placeholder:text-brand-muted [&::-webkit-search-cancel-button]:hidden"
                 />
                 <button type="submit" aria-label="Buscar" className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-brand-sand text-brand-charcoal transition hover:bg-brand-accent hover:text-white">
                   <Search size={17} />

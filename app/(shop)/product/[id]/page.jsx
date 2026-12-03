@@ -29,9 +29,6 @@ export default function ProductPage() {
   const [zoom, setZoom] = useState({ active: false, x: 50, y: 50 });
   const thumbsRef = useRef(null);
   const videoRef = useRef(null);
-  const scrollThumbs = (direction) => {
-    thumbsRef.current?.scrollBy({ top: direction * 200, behavior: "smooth" });
-  };
 
   const product = useMemo(() => products.find((item) => item._id === id), [id, products]);
   const related = useMemo(
@@ -54,6 +51,16 @@ export default function ProductPage() {
     const playback = videoRef.current?.play();
     if (playback && typeof playback.catch === "function") playback.catch(() => {});
   }, [showVideo]);
+
+  useEffect(() => {
+    const container = thumbsRef.current;
+    const target = container?.querySelector('[data-active="true"]');
+    if (!container || !target) return;
+    const top = target.offsetTop;
+    const bottom = top + target.offsetHeight;
+    if (top < container.scrollTop) container.scrollTo({ top, behavior: "smooth" });
+    else if (bottom > container.scrollTop + container.clientHeight) container.scrollTo({ top: bottom - container.clientHeight, behavior: "smooth" });
+  }, [selectedImage, showVideo]);
 
   if (!product) {
     if (!products.length) return <Loading />;
@@ -116,20 +123,22 @@ export default function ProductPage() {
                 <div className="hidden w-[74px] shrink-0 flex-col gap-2.5 sm:flex">
                   <button
                     type="button"
-                    onClick={() => scrollThumbs(-1)}
-                    aria-label="Desplazar miniaturas hacia arriba"
-                    className="grid h-14 w-full shrink-0 place-items-center rounded-xl bg-brand-sand text-brand-muted transition hover:bg-brand-line hover:text-brand-ink"
+                    onClick={() => goToMedia(currentMedia - 1)}
+                    disabled={mediaCount < 2}
+                    aria-label="Imagen anterior"
+                    className="grid h-14 w-full shrink-0 place-items-center rounded-xl bg-brand-sand text-brand-muted transition hover:bg-brand-line hover:text-brand-ink disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-brand-sand disabled:hover:text-brand-muted"
                   >
                     <ChevronUp size={20} />
                   </button>
                   <div
                     ref={thumbsRef}
-                    className="flex min-h-0 flex-1 flex-col gap-2.5 overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+                    className="relative flex min-h-0 flex-1 flex-col gap-2.5 overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
                   >
                     {product.image?.map((image, index) => (
                       <button
                         key={`${image}-${index}`}
                         type="button"
+                        data-active={selectedImage === index && !showVideo}
                         onClick={() => { setSelectedImage(index); setShowVideo(false); setZoom((current) => ({ ...current, active: false })); }}
                         aria-label={`Ver imagen ${index + 1}`}
                         className={`relative block aspect-square w-full shrink-0 overflow-hidden rounded-lg border bg-white transition ${
@@ -144,6 +153,7 @@ export default function ProductPage() {
                     {product.video && (
                       <button
                         type="button"
+                        data-active={showVideo}
                         onClick={() => setShowVideo(true)}
                         aria-label="Reproducir video"
                         className={`relative block aspect-square w-full shrink-0 overflow-hidden rounded-lg border bg-brand-ink transition ${
@@ -157,9 +167,10 @@ export default function ProductPage() {
                   </div>
                   <button
                     type="button"
-                    onClick={() => scrollThumbs(1)}
-                    aria-label="Desplazar miniaturas hacia abajo"
-                    className="grid h-14 w-full shrink-0 place-items-center rounded-xl bg-brand-sand text-brand-muted transition hover:bg-brand-line hover:text-brand-ink"
+                    onClick={() => goToMedia(currentMedia + 1)}
+                    disabled={mediaCount < 2}
+                    aria-label="Imagen siguiente"
+                    className="grid h-14 w-full shrink-0 place-items-center rounded-xl bg-brand-sand text-brand-muted transition hover:bg-brand-line hover:text-brand-ink disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-brand-sand disabled:hover:text-brand-muted"
                   >
                     <ChevronDown size={20} />
                   </button>
