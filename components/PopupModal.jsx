@@ -9,11 +9,11 @@ import { clampVolume, popupImage } from "@/lib/popup";
 const STORAGE_KEY = "quickcart_popup_dismissed";
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
-function PopupButton({ href, className, children }) {
+function PopupButton({ href, className, onClick, children }) {
   if (!href) return null;
   return href.startsWith("/")
-    ? <Link href={href} className={className}>{children}</Link>
-    : <a href={href} target="_blank" rel="noopener noreferrer" className={className}>{children}</a>;
+    ? <Link href={href} onClick={onClick} className={className}>{children}</Link>
+    : <a href={href} onClick={onClick} target="_blank" rel="noopener noreferrer" className={className}>{children}</a>;
 }
 
 export default function PopupModal({ popup }) {
@@ -238,6 +238,7 @@ export default function PopupModal({ popup }) {
                 {popup.button_label && (
                   <PopupButton
                     href={popup.button_url}
+                    onClick={close}
                     className="mt-6 inline-flex min-h-12 w-full items-center justify-center rounded-xl bg-brand-accent px-6 py-3 text-sm font-semibold text-white transition hover:bg-brand-accent-hover sm:w-auto"
                   >
                     {popup.button_label}
