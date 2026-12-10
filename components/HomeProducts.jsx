@@ -8,14 +8,16 @@ import { useAppContext } from "@/context/AppContext";
 import Container from "@/components/ui/Container";
 import SectionHeading from "@/components/ui/SectionHeading";
 import Button from "@/components/ui/Button";
+import SocialCarousel from "@/components/SocialCarousel";
 
 const tabs = [
   { id: "featured", label: "Selección destacada" },
   { id: "new", label: "Novedades" },
   { id: "offers", label: "Ofertas" },
+  { id: "social", label: "Redes" },
 ];
 
-export default function HomeProducts() {
+export default function HomeProducts({ socialPosts = [] }) {
   const { products, router } = useAppContext();
   const [activeTab, setActiveTab] = useState("featured");
   const visibleProducts = useMemo(() => {
@@ -52,16 +54,22 @@ export default function HomeProducts() {
         </Container>
       </div>
       <Container className="pt-10 md:pt-14">
-        {visibleProducts.length ? (
-          <div className="grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 lg:grid-cols-4">
-            {visibleProducts.slice(0, 8).map((product) => <ProductCard key={product._id} product={product} />)}
-          </div>
+        {activeTab === "social" ? (
+          <SocialCarousel posts={socialPosts} />
         ) : (
-          <p className="py-12 text-center text-sm text-brand-muted">No hay productos disponibles en esta selección por el momento.</p>
+          <>
+            {visibleProducts.length ? (
+              <div className="grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 lg:grid-cols-4">
+                {visibleProducts.slice(0, 8).map((product) => <ProductCard key={product._id} product={product} />)}
+              </div>
+            ) : (
+              <p className="py-12 text-center text-sm text-brand-muted">No hay productos disponibles en esta selección por el momento.</p>
+            )}
+            <div className="mt-10 text-center">
+              <Button variant="primary" onClick={() => router.push("/all-products")}>Explorar catálogo</Button>
+            </div>
+          </>
         )}
-        <div className="mt-10 text-center">
-          <Button variant="primary" onClick={() => router.push("/all-products")}>Explorar catálogo</Button>
-        </div>
       </Container>
     </section>
   );

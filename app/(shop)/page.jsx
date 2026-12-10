@@ -5,6 +5,7 @@ import FeaturedProduct from "@/components/FeaturedProduct";
 import BrandCarousel from "@/components/BrandLogos";
 import HomeEditorial from "@/components/home/HomeEditorial";
 import { getHomeCarousel } from "@/lib/homeCarousel";
+import { getSocialPosts } from "@/lib/socialPostsServer";
 import { slideImage } from "@/lib/carousel";
 import { buildPageMetadata } from "@/lib/seo";
 
@@ -18,7 +19,7 @@ export const metadata = buildPageMetadata({
 export const dynamic = "force-dynamic";
 
 export default async function Home() {
-  const { slides, certifications } = await getHomeCarousel();
+  const [{ slides, certifications }, socialPosts] = await Promise.all([getHomeCarousel(), getSocialPosts()]);
   const firstSlideImage = slides?.[0] ? slideImage(slides[0]) : null;
   const hero = typeof firstSlideImage === "string" ? firstSlideImage : firstSlideImage?.src;
 
@@ -35,7 +36,7 @@ export default async function Home() {
       <main>
         <HeaderSlider initialSlides={slides} initialCertifications={certifications} />
         <FeaturedProduct />
-        <HomeProducts />
+        <HomeProducts socialPosts={socialPosts} />
         <Banner />
         <HomeEditorial />
         <BrandCarousel />

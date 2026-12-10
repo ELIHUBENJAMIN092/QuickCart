@@ -28,6 +28,8 @@ The storefront exposes prices and shopping actions only to authenticated users w
 
 The seller dashboard's **Marcas de confianza** page manages the logo carousel. Uploaded JPG, PNG, and WebP logos are optimized in the browser, and sellers can add, reorder, and remove entries.
 
+Apply `migrations/20261210120000_social_posts.sql` to create the social media catalog. The seller dashboard's **Redes sociales** page uploads Facebook posts as square-format images (JPG, PNG, or WebP, optimized in the browser) or videos (MP4, WebM, or MOV up to 100 MB), stored under `product-media/<seller>/social`. They appear in the **Redes** tab of the home products section as a carousel, and sellers can reorder and remove them.
+
 The seller dashboard's **Certificaciones** page manages the certified rating seals. Uploaded JPG, PNG, and WebP seals are optimized in the browser, each one has an adjustable display height, and sellers can add, rename, resize, reorder, and remove them. The seals are overlaid only on the first slide of the home carousel.
 
 The seller dashboard's **Contactos** page manages the WhatsApp numbers shown in the Contact section of **Nosotros**. Sellers can add, rename, edit the phone number, reorder, and remove contacts; each one opens a WhatsApp conversation using the Ecuador country code.

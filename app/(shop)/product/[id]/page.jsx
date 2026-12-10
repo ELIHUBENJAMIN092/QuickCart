@@ -251,7 +251,6 @@ export default function ProductPage() {
 
               <ProductShareButton
                 product={product}
-                imageUrl={product.image?.[selectedImage] || product.image?.[0] || ""}
                 canShop={canShop}
                 currency={currency}
                 category={[getCategoryName(product.category), product.subcategory ? getSubcategoryName(product.category, product.subcategory) : ""].filter(Boolean).join(" · ")}
