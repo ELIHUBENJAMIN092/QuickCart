@@ -11,6 +11,7 @@ import rfid_fx9600 from "./rfid_fx9600.jpg";
 import rfid_rfd40 from "./rfid_rfd40.jpg";
 import rfid_mc3330r from "./rfid_mc3330r.jpg";
 import navidad from "./navidad-2027.jpg";
+import servicio_tecnico from "./servicio-tecnico-de-impresoras-zebra-para-empresas-en-usaquen.jpg";
 
 export const assets = {
   logo,
@@ -26,4 +27,5 @@ export const assets = {
   rfid_rfd40,
   rfid_mc3330r,
   navidad,
+  servicio_tecnico,
 };
