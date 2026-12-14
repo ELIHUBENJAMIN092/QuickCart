@@ -6,12 +6,12 @@ import { useEffect, useState } from "react";
 import { ArrowRight, ChevronLeft, ChevronRight, Pause, Play } from "lucide-react";
 import CertificationSeals from "@/components/CertificationSeals";
 import { buildSlides, framingStyle, slideImage } from "@/lib/carousel";
+import { SLIDE_SECONDS } from "@/lib/carouselSettings";
 
-const SLIDE_DURATION = 6000;
-
-export default function HeaderSlider({ initialSlides, initialCertifications }) {
+export default function HeaderSlider({ initialSlides, initialCertifications, slideSeconds = SLIDE_SECONDS.default }) {
   const slides = initialSlides?.length ? initialSlides : buildSlides();
   const certifications = initialCertifications || [];
+  const slideDuration = slideSeconds * 1000;
   const [currentSlide, setCurrentSlide] = useState(0);
   const [hoverPaused, setHoverPaused] = useState(false);
   const [userPaused, setUserPaused] = useState(false);
@@ -36,10 +36,10 @@ export default function HeaderSlider({ initialSlides, initialCertifications }) {
     if (paused || reducedMotion) return undefined;
     const interval = window.setInterval(
       () => setCurrentSlide((current) => (current + 1) % slides.length),
-      SLIDE_DURATION
+      slideDuration
     );
     return () => window.clearInterval(interval);
-  }, [paused, reducedMotion, currentSlide, slides.length]);
+  }, [paused, reducedMotion, currentSlide, slides.length, slideDuration]);
 
   const go = (step) => setCurrentSlide((current) => (current + step + slides.length) % slides.length);
 
@@ -121,7 +121,7 @@ export default function HeaderSlider({ initialSlides, initialCertifications }) {
         {slides.map((slide, index) => (
           <button key={slide.position} onClick={() => setCurrentSlide(index)} className="group h-8 flex-1 py-3" aria-label={`Mostrar diapositiva ${index + 1}`} aria-current={index === currentSlide}>
             <span className="block h-px w-full overflow-hidden bg-white/40">
-              <span className={`block h-full w-full origin-left bg-white ${index === currentSlide ? "animate-progress" : "scale-x-0"}`} style={{ animationPlayState: paused || reducedMotion ? "paused" : "running" }} />
+              <span className={`block h-full w-full origin-left bg-white ${index === currentSlide ? "animate-progress" : "scale-x-0"}`} style={{ animationDuration: `${slideDuration}ms`, animationPlayState: paused || reducedMotion ? "paused" : "running" }} />
             </span>
           </button>
         ))}

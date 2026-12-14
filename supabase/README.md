@@ -34,6 +34,8 @@ Apply `migrations/20261214120000_carousel_framing.sql` to store the framing of e
 
 Apply `migrations/20261215120000_product_image_framing.sql` to store the framing (zoom and image position) of each product photo. **Añadir producto** lets sellers frame each of the three photos, the storefront cards, product page, cart and menu apply it, and sellers can only write framings for their own products. The framings are stored per image URL, so they survive reordering and replacing photos.
 
+Apply `migrations/20261216120000_carousel_settings.sql` to store the home carousel timing. In **Carrusel**, sellers set how many seconds each slide stays visible (2 to 30, in half-second steps); the storefront carousel and its progress bar use the same value.
+
 The seller dashboard's **Certificaciones** page manages the certified rating seals. Uploaded JPG, PNG, and WebP seals are optimized in the browser, each one has an adjustable display height, and sellers can add, rename, resize, reorder, and remove them. The seals are overlaid only on the first slide of the home carousel.
 
 The seller dashboard's **Contactos** page manages the WhatsApp numbers shown in the Contact section of **Nosotros**. Sellers can add, rename, edit the phone number, reorder, and remove contacts; each one opens a WhatsApp conversation using the Ecuador country code.

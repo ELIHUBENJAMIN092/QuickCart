@@ -10,6 +10,7 @@ import PageHeader from "@/components/seller/PageHeader";
 import FramingEditor from "@/components/seller/FramingEditor";
 import { categories } from "@/lib/categories";
 import { FRAMING_DEFAULTS, framingStyle, newSlide, slideImage } from "@/lib/carousel";
+import { SLIDE_SECONDS, buildCarouselSettings, isValidSlideSeconds, normalizeSlideSeconds } from "@/lib/carouselSettings";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import { uploadProductFile } from "@/lib/supabase/storage";
 import { optimizeImage } from "@/lib/imageOptimize";
@@ -178,13 +179,39 @@ export default function CarouselAdmin() {
   const [slides, setSlides] = useState(null);
   const [adding, setAdding] = useState(false);
   const [reordering, setReordering] = useState(false);
+  const [savedSettings, setSavedSettings] = useState(buildCarouselSettings(null));
+  const [secondsInput, setSecondsInput] = useState(String(SLIDE_SECONDS.default));
+  const [savingSettings, setSavingSettings] = useState(false);
 
   const load = useCallback(async () => {
     const { data } = await axios.get("/api/carousel");
     setSlides(data.slides);
+    if (data.settings) {
+      setSavedSettings(data.settings);
+      setSecondsInput(String(data.settings.slideSeconds));
+    }
   }, []);
 
   useEffect(() => { load().catch(() => toast.error("No se pudo cargar el carrusel.")); }, [load]);
+
+  const secondsValid = isValidSlideSeconds(secondsInput);
+  const secondsChanged = secondsValid && normalizeSlideSeconds(secondsInput) !== savedSettings.slideSeconds;
+
+  const saveSettings = async () => {
+    setSavingSettings(true);
+    try {
+      const token = await getToken();
+      const { data } = await axios.put("/api/carousel/settings", { slideSeconds: Number(secondsInput) }, { headers: { Authorization: `Bearer ${token}` } });
+      if (!data.success) throw new Error(data.message);
+      setSavedSettings(data.settings);
+      setSecondsInput(String(data.settings.slideSeconds));
+      toast.success(data.message);
+    } catch (error) {
+      toast.error(error.response?.data?.message || error.message || "No se pudo guardar el tiempo del carrusel.");
+    } finally {
+      setSavingSettings(false);
+    }
+  };
 
   const reload = async () => {
     await load();
@@ -226,6 +253,39 @@ export default function CarouselAdmin() {
             </button>
           ) : null}
         />
+
+        <div className="mt-6 rounded-2xl border border-brand-line bg-white p-4 shadow-sm sm:p-5">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+            <div className="min-w-0">
+              <p className="text-sm font-semibold text-brand-ink">Tiempo entre diapositivas</p>
+              <p className="mt-1 text-xs leading-5 text-brand-muted">Cuántos segundos se ve cada imagen antes de pasar a la siguiente. Entre {SLIDE_SECONDS.min} y {SLIDE_SECONDS.max} segundos.</p>
+            </div>
+            <div className="flex flex-wrap items-end gap-2">
+              <label className="block text-xs font-medium text-brand-charcoal">Segundos
+                <input
+                  type="number"
+                  inputMode="decimal"
+                  min={SLIDE_SECONDS.min}
+                  max={SLIDE_SECONDS.max}
+                  step="0.5"
+                  value={secondsInput}
+                  onChange={(event) => setSecondsInput(event.target.value)}
+                  aria-invalid={!secondsValid}
+                  className={`mt-2 block w-28 rounded-xl border bg-white px-4 py-3 text-base text-brand-ink outline-none transition focus:border-brand-accent focus:ring-2 focus:ring-brand-accent/10 sm:text-sm ${secondsValid ? "border-brand-line" : "border-brand-sale"}`}
+                />
+              </label>
+              <button
+                type="button"
+                onClick={saveSettings}
+                disabled={!secondsChanged || savingSettings}
+                className="inline-flex min-h-11 items-center justify-center rounded-xl bg-brand-accent px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-accent-hover disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                {savingSettings ? "Guardando..." : "Guardar tiempo"}
+              </button>
+            </div>
+          </div>
+          {!secondsValid && <p role="alert" className="mt-3 text-[11px] text-brand-sale">Ingresa un valor entre {SLIDE_SECONDS.min} y {SLIDE_SECONDS.max} segundos.</p>}
+        </div>
 
         <div className="mt-6">
           <div className="flex flex-wrap items-center justify-between gap-2">

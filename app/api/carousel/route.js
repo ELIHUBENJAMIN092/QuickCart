@@ -3,6 +3,7 @@ import { revalidateTag } from "next/cache";
 import authSeller from "@/lib/authSeller";
 import { buildSlides, normalizeFraming } from "@/lib/carousel";
 import { validateSlideBody } from "@/lib/carouselServer";
+import { buildCarouselSettings, loadCarouselSettings } from "@/lib/carouselSettings";
 import { loadCategoryRows } from "@/lib/categoryServer";
 import { createSupabasePublicClient, getAuthenticatedSupabase } from "@/lib/supabase/server";
 import { validateProductFile } from "@/lib/supabase/storage";
@@ -14,10 +15,10 @@ export async function GET() {
     const supabase = createSupabasePublicClient();
     const { data, error } = await supabase.from("carousel_slides").select("*").order("position");
     if (error) throw error;
-    return NextResponse.json({ success: true, slides: buildSlides(data) });
+    return NextResponse.json({ success: true, slides: buildSlides(data), settings: await loadCarouselSettings(supabase) });
   } catch (error) {
     console.error("Error cargando el carrusel:", error);
-    return NextResponse.json({ success: true, slides: buildSlides([]) });
+    return NextResponse.json({ success: true, slides: buildSlides([]), settings: buildCarouselSettings(null) });
   }
 }
 

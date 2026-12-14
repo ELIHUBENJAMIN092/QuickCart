@@ -19,7 +19,7 @@ export const metadata = buildPageMetadata({
 export const dynamic = "force-dynamic";
 
 export default async function Home() {
-  const [{ slides, certifications }, socialPosts] = await Promise.all([getHomeCarousel(), getSocialPosts()]);
+  const [{ slides, certifications, settings }, socialPosts] = await Promise.all([getHomeCarousel(), getSocialPosts()]);
   const firstSlideImage = slides?.[0] ? slideImage(slides[0]) : null;
   const hero = typeof firstSlideImage === "string" ? firstSlideImage : firstSlideImage?.src;
 
@@ -34,7 +34,7 @@ export default async function Home() {
         />
       )}
       <main>
-        <HeaderSlider initialSlides={slides} initialCertifications={certifications} />
+        <HeaderSlider initialSlides={slides} initialCertifications={certifications} slideSeconds={settings?.slideSeconds} />
         <FeaturedProduct />
         <HomeProducts socialPosts={socialPosts} />
         <Banner />
