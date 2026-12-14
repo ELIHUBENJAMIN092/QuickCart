@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import authSeller from "@/lib/authSeller";
+import { logActivity } from "@/lib/activity";
 import { buildKiosk } from "@/lib/kiosk";
 import { validateKioskBody } from "@/lib/kioskServer";
 import { createSupabasePublicClient, getAuthenticatedSupabase } from "@/lib/supabase/server";
@@ -43,6 +44,7 @@ export async function PUT(request) {
       .single();
     if (error) throw error;
 
+    await logActivity(supabase, user, { area: "kiosco", action: "actualizar", description: "la página de kioscos" });
     return NextResponse.json({ success: true, message: "Página de kioscos guardada.", kiosk: buildKiosk(data) });
   } catch (error) {
     console.error("Error guardando la página de kioscos:", error);

@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import authSeller from "@/lib/authSeller";
+import { logActivity } from "@/lib/activity";
 import {
   buildContacts,
   defaultContacts,
@@ -102,6 +103,7 @@ export async function POST(request) {
       .single();
     if (error) throw error;
 
+    await logActivity(supabase, user, { area: "contactos", action: "crear", description: `el contacto «${name}»` });
     return NextResponse.json(
       { success: true, message: "Contacto agregado.", contact: data },
       { headers: noStore }
@@ -173,6 +175,7 @@ export async function PATCH(request) {
 
       const { data: rpcData, error } = await supabase.rpc("reorder_whatsapp_contacts", { new_order: order });
       const data = error ? await reorderContactsDirectly(supabase, order) : rpcData;
+      await logActivity(supabase, user, { area: "contactos", action: "reordenar", description: "los contactos de WhatsApp" });
       return NextResponse.json(
         { success: true, contacts: buildContacts(data), message: "Orden de contactos actualizado." },
         { headers: noStore }
@@ -212,6 +215,7 @@ export async function PATCH(request) {
     if (error) throw error;
     if (!data) return NextResponse.json({ success: false, message: "El contacto ya no existe." }, { status: 404 });
 
+    await logActivity(supabase, user, { area: "contactos", action: "actualizar", description: `el contacto «${data.name}»` });
     return NextResponse.json(
       { success: true, contact: data, message: "Contacto actualizado." },
       { headers: noStore }
@@ -247,7 +251,7 @@ export async function DELETE(request) {
 
     const { data: contact, error: lookupError } = await supabase
       .from(TABLE)
-      .select("id")
+      .select("id, name")
       .eq("id", body.id)
       .maybeSingle();
     if (lookupError) throw lookupError;
@@ -256,6 +260,7 @@ export async function DELETE(request) {
     const { error } = await supabase.from(TABLE).delete().eq("id", contact.id);
     if (error) throw error;
 
+    await logActivity(supabase, user, { area: "contactos", action: "eliminar", description: `el contacto «${contact.name}»` });
     return NextResponse.json({ success: true, message: "Contacto eliminado." });
   } catch (error) {
     console.error("Error eliminando un contacto de WhatsApp:", error);

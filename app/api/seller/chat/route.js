@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import authSeller from "@/lib/authSeller";
+import { logActivity } from "@/lib/activity";
 import { getAuthenticatedSupabase } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
@@ -117,6 +118,7 @@ export async function PATCH(request) {
   }
   if (!data) return jsonError("Solicitud no encontrada.", 404);
 
+  await logActivity(supabase, user, { area: "chat", action: "actualizar", description: `el estado de una solicitud del asistente a «${status}»` });
   return NextResponse.json(
     { success: true, lead: data },
     { headers: { "Cache-Control": "no-store" } }

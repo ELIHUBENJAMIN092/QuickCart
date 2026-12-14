@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import authSeller from "@/lib/authSeller";
+import { logActivity } from "@/lib/activity";
 import { isValidIp } from "@/lib/visits";
 import { invalidateBlockedIpCache } from "@/lib/blockedIps";
 import { getAuthenticatedSupabase } from "@/lib/supabase/server";
@@ -14,12 +15,12 @@ function migrationError(error) {
 
 async function authorize(request) {
   const { supabase, user } = await getAuthenticatedSupabase(request);
-  if (!supabase || !user || !(await authSeller(supabase, user.id))) return null;
-  return supabase;
+  if (!supabase || !user || !(await authSeller(supabase, user.id))) return {};
+  return { supabase, user };
 }
 
 export async function GET(request) {
-  const supabase = await authorize(request);
+  const { supabase, user } = await authorize(request);
   if (!supabase) return NextResponse.json({ success: false, message: "No autorizado." }, { status: 401 });
 
   const { data, error } = await supabase
@@ -42,7 +43,7 @@ export async function GET(request) {
 }
 
 export async function POST(request) {
-  const supabase = await authorize(request);
+  const { supabase, user } = await authorize(request);
   if (!supabase) return NextResponse.json({ success: false, message: "No autorizado." }, { status: 401 });
 
   const body = await request.json().catch(() => ({}));
@@ -69,11 +70,12 @@ export async function POST(request) {
   }
 
   await invalidateBlockedIpCache(ip);
+  await logActivity(supabase, user, { area: "seguridad", action: "bloquear", description: `la IP ${ip}` });
   return NextResponse.json({ success: true, message: `La IP ${ip} fue bloqueada.` });
 }
 
 export async function DELETE(request) {
-  const supabase = await authorize(request);
+  const { supabase, user } = await authorize(request);
   if (!supabase) return NextResponse.json({ success: false, message: "No autorizado." }, { status: 401 });
 
   const body = await request.json().catch(() => ({}));
@@ -97,5 +99,6 @@ export async function DELETE(request) {
   }
 
   await invalidateBlockedIpCache(ip);
+  await logActivity(supabase, user, { area: "seguridad", action: "desbloquear", description: `la IP ${ip}` });
   return NextResponse.json({ success: true, message: `La IP ${ip} fue desbloqueada.` });
 }

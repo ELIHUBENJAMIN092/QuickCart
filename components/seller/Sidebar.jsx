@@ -11,6 +11,7 @@ import {
   BadgeCheck,
   CreditCard,
   GalleryHorizontal,
+  History,
   LayoutGrid,
   List,
   LogOut,
@@ -71,7 +72,10 @@ const groups = [
   },
   {
     label: "Monitoreo",
-    items: [{ name: "Visitas", path: "/seller/visitas", icon: Activity }],
+    items: [
+      { name: "Visitas", path: "/seller/visitas", icon: Activity },
+      { name: "Actividad", path: "/seller/actividad", icon: History },
+    ],
   },
 ];
 

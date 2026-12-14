@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import authSeller from "@/lib/authSeller";
+import { logActivity } from "@/lib/activity";
 import { getAuthenticatedSupabase } from "@/lib/supabase/server";
 import { mapOrder } from "@/lib/supabase/records";
 import { isBoundedText, isUuid } from "@/lib/validation";
@@ -73,6 +74,7 @@ export async function PUT(request, context) {
       console.error("No se pudo registrar el evento de pago:", auditError.message);
     }
 
+    await logActivity(supabase, user, { area: "pedidos", action: "confirmar", description: `el pago del pedido ${id.slice(0, 8)}${paymentRef ? ` (ref. ${paymentRef})` : ""}` });
     return NextResponse.json({ success: true, order: mapOrder(data) });
   } catch (error) {
     logError("Error confirmando pago:", error);

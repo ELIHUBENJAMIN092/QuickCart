@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import authSeller from "@/lib/authSeller";
+import { logActivity } from "@/lib/activity";
 import { getCommerceEnabled } from "@/lib/commerce";
 import { getAuthenticatedSupabase } from "@/lib/supabase/server";
 
@@ -52,6 +53,7 @@ export async function PUT(request) {
       .single();
     if (error) throw error;
 
+    await logActivity(supabase, user, { area: "tienda", action: "actualizar", description: `el carrito y los precios (${data.enabled ? "visibles para clientes con sesión" : "ocultos en la tienda"})` });
     return NextResponse.json({
       success: true,
       enabled: data.enabled,

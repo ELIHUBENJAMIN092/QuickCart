@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import authSeller from "@/lib/authSeller";
 import { getAuthenticatedSupabase } from "@/lib/supabase/server";
 import { isUuid } from "@/lib/validation";
+import { logActivity } from "@/lib/activity";
 
 export async function PATCH(request) {
   try {
@@ -28,6 +29,8 @@ export async function PATCH(request) {
 
     const { error } = await supabase.rpc("reorder_products", { new_order: order });
     if (error) throw error;
+
+    await logActivity(supabase, user, { area: "productos", action: "reordenar", description: "los productos de la tienda" });
 
     return NextResponse.json({ success: true, message: "Orden actualizado." });
   } catch (error) {

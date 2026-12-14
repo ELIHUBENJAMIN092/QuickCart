@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { revalidateTag } from "next/cache";
 import authSeller from "@/lib/authSeller";
+import { logActivity } from "@/lib/activity";
 import { buildCertifications, CERTIFICATION_HEIGHT, defaultCertifications, isCertificationId } from "@/lib/certifications";
 import { createSupabasePublicClient, getAuthenticatedSupabase } from "@/lib/supabase/server";
 import { removeProductMedia, validateProductFile } from "@/lib/supabase/storage";
@@ -109,6 +110,7 @@ export async function POST(request) {
       .single();
     if (error) throw error;
 
+    await logActivity(supabase, user, { area: "certificaciones", action: "crear", description: `el sello «${name}»` });
     return NextResponse.json(
       { success: true, message: "Sello agregado al carrusel.", certification: data },
       { headers: noStore }
@@ -149,6 +151,7 @@ export async function PATCH(request) {
 
       const { data, error } = await supabase.rpc("reorder_certifications", { new_order: order });
       if (error) throw error;
+      await logActivity(supabase, user, { area: "certificaciones", action: "reordenar", description: "los sellos de calificación" });
       return NextResponse.json(
         { success: true, certifications: buildCertifications(data), message: "Orden de sellos actualizado." },
         { headers: noStore }
@@ -183,6 +186,7 @@ export async function PATCH(request) {
     if (error) throw error;
     if (!data) return NextResponse.json({ success: false, message: "El sello ya no existe." }, { status: 404 });
 
+    await logActivity(supabase, user, { area: "certificaciones", action: "actualizar", description: `el sello «${data.name}»` });
     return NextResponse.json(
       { success: true, certification: data, message: "Sello actualizado." },
       { headers: noStore }
@@ -219,7 +223,7 @@ export async function DELETE(request) {
 
     const { data: certification, error: lookupError } = await supabase
       .from("certifications")
-      .select("id, image_url")
+      .select("id, name, image_url")
       .eq("id", body.id)
       .maybeSingle();
     if (lookupError) throw lookupError;
@@ -227,6 +231,7 @@ export async function DELETE(request) {
 
     const { error } = await supabase.from("certifications").delete().eq("id", certification.id);
     if (error) throw error;
+    await logActivity(supabase, user, { area: "certificaciones", action: "eliminar", description: `el sello «${certification.name}»` });
 
     let cleanupWarning = false;
     try {

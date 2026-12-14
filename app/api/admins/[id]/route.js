@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import authSeller from "@/lib/authSeller";
 import { ADMIN_ROLE, REVOKED_ROLE } from "@/lib/adminUsers";
+import { logActivity } from "@/lib/activity";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { getAuthenticatedSupabase } from "@/lib/supabase/server";
 import { isUuid } from "@/lib/validation";
@@ -23,7 +24,7 @@ export async function DELETE(request, { params }) {
 
     const { data: target, error: targetError } = await admin
       .from("profiles")
-      .select("id, role")
+      .select("id, email, role")
       .eq("id", id)
       .maybeSingle();
     if (targetError) throw targetError;
@@ -39,6 +40,7 @@ export async function DELETE(request, { params }) {
     const { error } = await admin.from("profiles").update({ role: REVOKED_ROLE }).eq("id", id);
     if (error) throw error;
 
+    await logActivity(supabase, user, { area: "usuarios", action: "eliminar", description: `el acceso de administrador de ${target.email || id}` });
     return NextResponse.json({ success: true, message: "Acceso de administrador retirado." });
   } catch (error) {
     logError("Error quitando acceso de administrador:", error);

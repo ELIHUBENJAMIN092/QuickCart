@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { revalidateTag } from "next/cache";
 import authSeller from "@/lib/authSeller";
+import { logActivity } from "@/lib/activity";
 import { BANNER_LIMITS, buildBanner, isValidLink } from "@/lib/banner";
 import { createSupabasePublicClient, getAuthenticatedSupabase } from "@/lib/supabase/server";
 import { logError } from "@/lib/logger";
@@ -48,6 +49,7 @@ export async function PUT(request) {
       id: 1, ...values, updated_at: new Date().toISOString(),
     });
     if (error) throw error;
+    await logActivity(supabase, user, { area: "banner", action: "actualizar", description: `el banner (${values.enabled ? "activado" : "desactivado"})` });
     return NextResponse.json({ success: true, message: "Banner guardado." });
   } catch (error) {
     logError("Error guardando banner:", error);

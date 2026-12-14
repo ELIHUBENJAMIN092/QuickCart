@@ -4,6 +4,7 @@ import authSeller from "@/lib/authSeller";
 import { buildSlides, normalizeFraming } from "@/lib/carousel";
 import { validateSlideBody } from "@/lib/carouselServer";
 import { buildCarouselSettings, loadCarouselSettings } from "@/lib/carouselSettings";
+import { logActivity } from "@/lib/activity";
 import { loadCategoryRows } from "@/lib/categoryServer";
 import { createSupabasePublicClient, getAuthenticatedSupabase } from "@/lib/supabase/server";
 import { validateProductFile } from "@/lib/supabase/storage";
@@ -58,6 +59,7 @@ export async function POST(request) {
       .single();
     if (error) throw error;
 
+    await logActivity(supabase, user, { area: "carrusel", action: "crear", description: `la diapositiva «${values.title}»` });
     return NextResponse.json({ success: true, message: "Diapositiva creada.", slide: data });
   } catch (error) {
     console.error("Error creando diapositiva:", error);
@@ -97,6 +99,7 @@ export async function PATCH(request) {
     const { data, error } = await supabase.rpc("reorder_carousel_slides", { new_order: order });
     if (error) throw error;
 
+    await logActivity(supabase, user, { area: "carrusel", action: "reordenar", description: "las diapositivas del carrusel" });
     return NextResponse.json({ success: true, message: "Orden actualizado.", slides: buildSlides(data) });
   } catch (error) {
     console.error("Error reordenando el carrusel:", error);

@@ -8,6 +8,7 @@ import { textToSpecifications } from "@/lib/specsText";
 import { removeProductMedia, validateProductFile } from "@/lib/supabase/storage";
 import { isUuid } from "@/lib/validation";
 import { imageFramingRows, loadImageFramings } from "@/lib/productFraming";
+import { logActivity } from "@/lib/activity";
 import { logError } from "@/lib/logger";
 
 export async function PUT(request, context) {
@@ -121,6 +122,8 @@ export async function PUT(request, context) {
       const { error: insertError } = await supabase.from("product_image_framings").insert(imageFramingRows(id, imageUrls, framings));
       if (insertError) logError("No se pudo actualizar el encuadre de las imágenes:", insertError);
     }
+
+    await logActivity(supabase, user, { area: "productos", action: "actualizar", description: `el producto «${name}»` });
 
     const oldMedia = [
       ...currentImages.filter((url) => !imageUrls.includes(url)),

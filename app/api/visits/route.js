@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import authSeller from "@/lib/authSeller";
+import { logActivity } from "@/lib/activity";
 import { getClientIp, isLikelyBot } from "@/lib/visits";
 import { createSupabasePublicClient, getAuthenticatedSupabase } from "@/lib/supabase/server";
 import { hasTrustedOrigin } from "@/lib/csrf";
@@ -18,8 +19,8 @@ function migrationError(error) {
 
 async function authorize(request) {
   const { supabase, user } = await getAuthenticatedSupabase(request);
-  if (!supabase || !user || !(await authSeller(supabase, user.id))) return null;
-  return supabase;
+  if (!supabase || !user || !(await authSeller(supabase, user.id))) return {};
+  return { supabase, user };
 }
 
 // Registro público de visitas. La función SQL decide si la IP está bloqueada.
@@ -86,7 +87,7 @@ export async function POST(request) {
 }
 
 export async function GET(request) {
-  const supabase = await authorize(request);
+  const { supabase, user } = await authorize(request);
   if (!supabase) return NextResponse.json({ success: false, message: "No autorizado." }, { status: 401 });
 
   const { searchParams } = new URL(request.url);
@@ -134,7 +135,7 @@ export async function GET(request) {
 }
 
 export async function DELETE(request) {
-  const supabase = await authorize(request);
+  const { supabase, user } = await authorize(request);
   if (!supabase) return NextResponse.json({ success: false, message: "No autorizado." }, { status: 401 });
 
   const { searchParams } = new URL(request.url);
@@ -157,5 +158,6 @@ export async function DELETE(request) {
     return NextResponse.json({ success: false, message: "No se pudo limpiar el historial." }, { status: 500 });
   }
 
+  await logActivity(supabase, user, { area: "visitas", action: "limpiar", description: days > 0 ? `las visitas de hace más de ${days} días` : "todo el historial de visitas" });
   return NextResponse.json({ success: true, message: days > 0 ? `Se eliminaron las visitas de hace más de ${days} días.` : "Historial de visitas eliminado." });
 }

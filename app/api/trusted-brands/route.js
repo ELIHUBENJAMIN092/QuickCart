@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import authSeller from "@/lib/authSeller";
+import { logActivity } from "@/lib/activity";
 import { createSupabasePublicClient, getAuthenticatedSupabase } from "@/lib/supabase/server";
 import { removeProductMedia, validateProductFile } from "@/lib/supabase/storage";
 
@@ -81,6 +82,7 @@ export async function POST(request) {
     }
     if (error) throw error;
 
+    await logActivity(supabase, user, { area: "marcas", action: "crear", description: `la marca «${name}»` });
     return NextResponse.json({ success: true, message: "Marca agregada al carrusel.", brand: data });
   } catch (error) {
     console.error("Error agregando una marca de confianza:", error);
@@ -108,6 +110,7 @@ export async function PATCH(request) {
 
     const { data, error } = await supabase.rpc("reorder_trusted_brands", { new_order: body.order });
     if (error) throw error;
+    await logActivity(supabase, user, { area: "marcas", action: "reordenar", description: "las marcas de confianza" });
     return NextResponse.json({ success: true, brands: data, message: "Orden de marcas actualizado." });
   } catch (error) {
     console.error("Error reordenando las marcas de confianza:", error);
@@ -134,7 +137,7 @@ export async function DELETE(request) {
 
     const { data: brand, error: lookupError } = await supabase
       .from("trusted_brands")
-      .select("id, logo_url")
+      .select("id, name, logo_url")
       .eq("id", body.id)
       .maybeSingle();
     if (lookupError) throw lookupError;
@@ -142,6 +145,7 @@ export async function DELETE(request) {
 
     const { error } = await supabase.from("trusted_brands").delete().eq("id", brand.id);
     if (error) throw error;
+    await logActivity(supabase, user, { area: "marcas", action: "eliminar", description: `la marca «${brand.name}»` });
 
     let cleanupWarning = false;
     try {

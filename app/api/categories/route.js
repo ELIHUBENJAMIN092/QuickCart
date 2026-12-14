@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import authSeller from "@/lib/authSeller";
+import { logActivity } from "@/lib/activity";
 import { slugify } from "@/lib/categories";
 import { loadCategoryRows, validateCategoryBody } from "@/lib/categoryServer";
 import { createSupabasePublicClient, getAuthenticatedSupabase } from "@/lib/supabase/server";
@@ -49,6 +50,7 @@ export async function POST(request) {
         { status: duplicated ? 409 : 500 }
       );
     }
+    await logActivity(supabase, user, { area: "categorias", action: "crear", description: `la categoría «${values.name}»` });
     return NextResponse.json({ success: true, message: "Categoría creada." });
   } catch (error) {
     console.error("Error creando categoría:", error);

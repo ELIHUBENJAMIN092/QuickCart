@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import authSeller from "@/lib/authSeller";
+import { logActivity } from "@/lib/activity";
 import { defaultCategoryRows, validateCategoryBody } from "@/lib/categoryServer";
 import { getAuthenticatedSupabase } from "@/lib/supabase/server";
 import { validateProductFile } from "@/lib/supabase/storage";
@@ -51,6 +52,7 @@ export async function PUT(request, { params }) {
       ? await supabase.from("categories").update(update).eq("slug", slug)
       : await supabase.from("categories").insert({ slug, image_url: "", ...update });
     if (error) throw error;
+    await logActivity(supabase, user, { area: "categorias", action: "actualizar", description: `la categoría «${values.name || slug}»` });
     return NextResponse.json({ success: true, message: "Categoría guardada." });
   } catch (error) {
     console.error("Error guardando categoría:", error);
@@ -66,7 +68,7 @@ export async function PUT(request, { params }) {
 
 export async function DELETE(request, { params }) {
   try {
-    const { supabase } = await authorize(request);
+    const { supabase, user } = await authorize(request);
     if (!supabase) return NextResponse.json({ success: false, message: "No autorizado." }, { status: 401 });
     const { slug } = await params;
 
@@ -78,6 +80,7 @@ export async function DELETE(request, { params }) {
     }
     const { error } = await supabase.from("categories").delete().eq("slug", slug);
     if (error) throw error;
+    await logActivity(supabase, user, { area: "categorias", action: "eliminar", description: `la categoría «${slug}»` });
     return NextResponse.json({ success: true, message: "Categoría eliminada." });
   } catch (error) {
     console.error("Error eliminando categoría:", error);

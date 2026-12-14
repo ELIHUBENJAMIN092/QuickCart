@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { revalidateTag } from "next/cache";
 import authSeller from "@/lib/authSeller";
+import { logActivity } from "@/lib/activity";
 import { buildSocialPosts, isSocialPostId, SOCIAL_MEDIA_TYPES, SOCIAL_UPLOAD_LIMITS } from "@/lib/socialPosts";
 import { createSupabasePublicClient, getAuthenticatedSupabase } from "@/lib/supabase/server";
 import { removeProductMedia, validateProductFile } from "@/lib/supabase/storage";
@@ -85,6 +86,7 @@ export async function POST(request) {
       .single();
     if (error) throw error;
 
+    await logActivity(supabase, user, { area: "redes", action: "crear", description: `una publicación de ${mediaType === "video" ? "video" : "imagen"}` });
     return NextResponse.json(
       { success: true, message: "Publicación agregada.", post: data },
       { headers: noStore }
@@ -124,6 +126,7 @@ export async function PATCH(request) {
 
     const { data, error } = await supabase.rpc("reorder_social_posts", { new_order: order });
     if (error) throw error;
+    await logActivity(supabase, user, { area: "redes", action: "reordenar", description: "las publicaciones de redes sociales" });
 
     return NextResponse.json(
       { success: true, posts: buildSocialPosts(data), message: "Orden actualizado." },
@@ -169,6 +172,7 @@ export async function DELETE(request) {
 
     const { error } = await supabase.from("social_posts").delete().eq("id", post.id);
     if (error) throw error;
+    await logActivity(supabase, user, { area: "redes", action: "eliminar", description: "una publicación de redes sociales" });
 
     let cleanupWarning = false;
     try {

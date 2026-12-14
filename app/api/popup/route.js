@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { revalidateTag } from "next/cache";
 import authSeller from "@/lib/authSeller";
+import { logActivity } from "@/lib/activity";
 import { POPUP_LIMITS, buildPopup, clampVolume, isValidLink } from "@/lib/popup";
 import { popupAudioVolumeSchema } from "@/lib/schemas";
 import { createSupabasePublicClient, getAuthenticatedSupabase } from "@/lib/supabase/server";
@@ -89,6 +90,7 @@ export async function PUT(request) {
       id: 1, ...values, updated_at: new Date().toISOString(),
     });
     if (error) throw error;
+    await logActivity(supabase, user, { area: "popup", action: "actualizar", description: "la ventana emergente" });
     return NextResponse.json({ success: true, message: "Ventana emergente guardada." });
   } catch (error) {
     console.error("Error guardando ventana emergente:", error);

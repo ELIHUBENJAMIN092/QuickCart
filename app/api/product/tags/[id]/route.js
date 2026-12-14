@@ -4,6 +4,7 @@ import { hasActiveOffer } from "@/lib/pricing";
 import { mapProduct } from "@/lib/supabase/records";
 import { getAuthenticatedSupabase } from "@/lib/supabase/server";
 import { isUuid } from "@/lib/validation";
+import { logActivity } from "@/lib/activity";
 
 export async function PATCH(request, context) {
   try {
@@ -48,6 +49,14 @@ export async function PATCH(request, context) {
       .select("*")
       .single();
     if (error) throw error;
+
+    const tag = changes.is_offer !== undefined ? "Oferta" : "Novedad";
+    const value = changes.is_offer ?? changes.is_new;
+    await logActivity(supabase, user, {
+      area: "productos",
+      action: "actualizar",
+      description: `la etiqueta «${tag}» del producto «${current.name}» (${value ? "activada" : "desactivada"})`,
+    });
 
     return NextResponse.json({
       success: true,

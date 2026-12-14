@@ -8,6 +8,7 @@ import { textToSpecifications } from "@/lib/specsText";
 import { validateProductFile } from "@/lib/supabase/storage";
 import { logError } from "@/lib/logger";
 import { imageFramingRows } from "@/lib/productFraming";
+import { logActivity } from "@/lib/activity";
 
 export async function POST(request) {
   try {
@@ -97,6 +98,8 @@ export async function POST(request) {
       .from("product_image_framings")
       .insert(imageFramingRows(data.id, imageUrls, body.imageFramings));
     if (framingError) logError("No se pudo guardar el encuadre de las imágenes:", framingError);
+
+    await logActivity(supabase, user, { area: "productos", action: "crear", description: `el producto «${name}»` });
 
     return NextResponse.json({
       success: true,

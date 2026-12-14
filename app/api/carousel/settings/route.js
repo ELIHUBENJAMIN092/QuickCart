@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { revalidateTag } from "next/cache";
 import authSeller from "@/lib/authSeller";
+import { logActivity } from "@/lib/activity";
 import { SLIDE_SECONDS, buildCarouselSettings, isValidSlideSeconds, normalizeSlideSeconds } from "@/lib/carouselSettings";
 import { getAuthenticatedSupabase } from "@/lib/supabase/server";
 import { logError } from "@/lib/logger";
@@ -29,6 +30,7 @@ export async function PUT(request) {
     if (error) throw error;
 
     revalidateTag("home-carousel");
+    await logActivity(supabase, user, { area: "carrusel", action: "actualizar", description: `el tiempo entre diapositivas a ${slideSeconds} segundos` });
     return NextResponse.json({
       success: true,
       message: "Tiempo del carrusel guardado.",

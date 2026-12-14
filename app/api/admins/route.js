@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import authSeller from "@/lib/authSeller";
 import { ADMIN_ROLE, isValidAdminEmail, normalizeAdminEmail, normalizeAdminName, toAdminView } from "@/lib/adminUsers";
+import { logActivity } from "@/lib/activity";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { getAuthenticatedSupabase } from "@/lib/supabase/server";
 import { logError } from "@/lib/logger";
@@ -56,6 +57,7 @@ export async function POST(request) {
         .select("id, name, email, role")
         .single();
       if (error) throw error;
+      await logActivity(supabase, user, { area: "usuarios", action: "actualizar", description: `a ${email} como administrador` });
       return NextResponse.json({
         success: true,
         message: "La cuenta existente ahora tiene acceso al panel de administración.",
@@ -82,6 +84,7 @@ export async function POST(request) {
       .single();
     if (error) throw error;
 
+    await logActivity(supabase, user, { area: "usuarios", action: "invitar", description: `a ${email} como administrador` });
     return NextResponse.json({
       success: true,
       message: `Invitación enviada a ${email}. Debe elegir su contraseña desde el correo.`,
