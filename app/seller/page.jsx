@@ -26,7 +26,7 @@ import { FRAMING_DEFAULTS, normalizeFraming } from "@/lib/carousel";
 import { categories, isLabelPrinterSubcategory, isValidHttpsUrl, printerTypes } from "@/lib/categories";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import { uploadProductFile } from "@/lib/supabase/storage";
-import { processProductImage } from "@/lib/imageOptimize";
+import { processProductImage, roundImageCorners } from "@/lib/imageOptimize";
 import { ProductBadgeFields, validateCatalogFile } from "@/components/seller/ProductExtraFields";
 
 const steps = [
@@ -78,6 +78,9 @@ export default function AddProduct() {
   const [files, setFiles] = useState([]);
   const [framings, setFramings] = useState(() => [0, 1, 2].map(() => ({ ...FRAMING_DEFAULTS })));
   const [framingIndex, setFramingIndex] = useState(0);
+  const [originals, setOriginals] = useState([]);
+  const [removeBackgrounds, setRemoveBackgrounds] = useState([true, true, true]);
+  const [cornerRadii, setCornerRadii] = useState([0, 0, 0]);
   const [video, setVideo] = useState(null);
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
@@ -168,15 +171,24 @@ export default function AddProduct() {
     setStep(Math.max(0, Math.min(steps.length - 1, nextStep)));
   };
 
-  const handleImageChange = async (index, selected) => {
+  const handleImageChange = async (index, selected, options = {}) => {
     if (!selected) return;
     if (!selected.type.startsWith("image/") || selected.size > 8 * 1024 * 1024) {
       toast.error("La imagen debe ser válida y pesar máximo 8 MB.");
       return;
     }
+    const removeBackground = options.removeBackground ?? removeBackgrounds[index];
+    const cornerRadius = options.cornerRadius ?? cornerRadii[index];
+    const reframe = options.reframe ?? true;
+    setOriginals((current) => {
+      const next = [...current];
+      next[index] = selected;
+      return next;
+    });
     setProcessingImage(index);
     try {
-      const processed = await processProductImage(selected);
+      const withoutBackground = await processProductImage(selected, { removeBackground });
+      const processed = await roundImageCorners(withoutBackground, cornerRadius);
       if (processed.size > 8 * 1024 * 1024) {
         toast.error("La imagen debe pesar máximo 8 MB después de procesarla.");
         return;
@@ -186,7 +198,7 @@ export default function AddProduct() {
         next[index] = processed;
         return next;
       });
-      setFramings((current) => current.map((item, position) => (position === index ? { ...FRAMING_DEFAULTS } : item)));
+      if (reframe) setFramings((current) => current.map((item, position) => (position === index ? { ...FRAMING_DEFAULTS } : item)));
     } catch (error) {
       toast.error(error.message || "No se pudo procesar la imagen.");
     } finally {
@@ -198,10 +210,26 @@ export default function AddProduct() {
     setFramings((current) => current.map((item, position) => (position === index ? { ...item, ...changes } : item)));
   };
 
+  const toggleBackgroundRemoval = (index, enabled) => {
+    setRemoveBackgrounds((current) => current.map((value, position) => (position === index ? enabled : value)));
+    if (originals[index]) handleImageChange(index, originals[index], { removeBackground: enabled, reframe: false });
+  };
+
+  const setCornerRadiusAt = (index, value) => {
+    setCornerRadii((current) => current.map((item, position) => (position === index ? value : item)));
+  };
+
+  const commitCornerRadius = (index, value) => {
+    if (originals[index]) handleImageChange(index, originals[index], { cornerRadius: value, reframe: false });
+  };
+
   const resetForm = () => {
     setShowErrors(false);
     setStep(0);
     setFiles([]);
+    setOriginals([]);
+    setRemoveBackgrounds([true, true, true]);
+    setCornerRadii([0, 0, 0]);
     setFramings([0, 1, 2].map(() => ({ ...FRAMING_DEFAULTS })));
     setFramingIndex(0);
     setVideo(null);
@@ -406,6 +434,40 @@ export default function AddProduct() {
                         hint="Así se verá en la tarjeta del catálogo."
                         onChange={(changes) => setFramingAt(framingIndex, changes)}
                       />
+                    )}
+                    {originals[framingIndex] && (
+                      <div className="mt-4 rounded-xl border border-brand-line bg-white p-3">
+                        <label className="flex cursor-pointer items-center gap-2 text-xs font-medium text-brand-charcoal">
+                          <input
+                            type="checkbox"
+                            checked={removeBackgrounds[framingIndex]}
+                            disabled={processingImage !== null}
+                            onChange={(event) => toggleBackgroundRemoval(framingIndex, event.target.checked)}
+                            className="h-4 w-4 accent-brand-accent"
+                          />
+                          Quitar fondo blanco automáticamente
+                        </label>
+                        <p className="mt-2 text-[11px] leading-4 text-brand-muted">Si el recorte borra partes del producto, desmárcalo: la foto se sube tal como la elegiste.</p>
+                        <label className="mt-4 block text-xs font-medium text-brand-charcoal">
+                          <span className="flex items-center justify-between">
+                            <span>Esquinas redondeadas</span>
+                            <span className="font-normal tabular-nums text-brand-muted">{cornerRadii[framingIndex]}%</span>
+                          </span>
+                          <input
+                            type="range"
+                            min="0"
+                            max="30"
+                            step="1"
+                            value={cornerRadii[framingIndex]}
+                            disabled={processingImage !== null}
+                            onChange={(event) => setCornerRadiusAt(framingIndex, Number(event.target.value))}
+                            onPointerUp={(event) => commitCornerRadius(framingIndex, Number(event.currentTarget.value))}
+                            onKeyUp={(event) => commitCornerRadius(framingIndex, Number(event.currentTarget.value))}
+                            className="mt-3 w-full accent-brand-accent"
+                          />
+                        </label>
+                        <p className="mt-2 text-[11px] leading-4 text-brand-muted">Redondea las esquinas de la foto; se aplica en la tienda y en el catálogo.</p>
+                      </div>
                     )}
                   </div>
                 </div>
