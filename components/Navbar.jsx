@@ -23,6 +23,7 @@ import { assets } from "@/assets/assets";
 import { defaultBanner } from "@/lib/banner";
 import { categories } from "@/lib/categories";
 import { useAppContext } from "@/context/AppContext";
+import FramedImage from "@/components/FramedImage";
 import { getEffectiveUnitPrice } from "@/lib/pricing";
 
 function BannerLink({ href, className, children }) {
@@ -1107,7 +1108,7 @@ export default function Navbar({ initialBanner }) {
                 ) : cartProducts.map(({ product, quantity }) => (
                   <div key={product._id} className="flex gap-4">
                     <div className="relative h-20 w-20 shrink-0 bg-brand-sand">
-                      {product.image?.[0] && <Image src={product.image[0]} alt={product.name} fill sizes="80px" className="object-contain p-2" />}
+                      {product.image?.[0] && <FramedImage framing={product.image_framings?.[0]} src={product.image[0]} alt={product.name} sizes="80px" className="object-contain p-2" />}
                     </div>
                     <div className="min-w-0 flex-1">
                       <p className="line-clamp-2 text-sm font-medium text-brand-ink">{product.name}</p>
@@ -1152,7 +1153,7 @@ export default function Navbar({ initialBanner }) {
                   >
                     <span className="relative h-14 w-16 shrink-0 overflow-hidden bg-brand-sand">
                       {product.image?.[0] && (
-                        <Image src={product.image[0]} alt="" fill sizes="64px" className="object-contain p-1" />
+                        <FramedImage framing={product.image_framings?.[0]} src={product.image[0]} alt="" sizes="64px" className="object-contain p-1" />
                       )}
                     </span>
                     <span className="min-w-0 flex-1">

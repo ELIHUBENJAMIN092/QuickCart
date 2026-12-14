@@ -6,6 +6,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useParams } from "next/navigation";
 import { BadgeCheck, Box, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Play, FileText, Headset, Minus, Plus, Truck, X } from "lucide-react";
 import ProductCard from "@/components/ProductCard";
+import FramedImage from "@/components/FramedImage";
 import ProductShareButton from "@/components/ProductShareButton";
 import BrandCarousel from "@/components/BrandLogos";
 import Loading from "@/components/Loading";
@@ -147,7 +148,7 @@ export default function ProductPage() {
                             : "border-brand-line hover:border-brand-muted"
                         }`}
                       >
-                        <Image src={image} alt="" fill sizes="74px" className="object-contain p-1.5" />
+                        <FramedImage framing={product.image_framings?.[index]} src={image} alt="" sizes="74px" className="object-contain p-1.5" />
                       </button>
                     ))}
                     {product.video && (
@@ -179,7 +180,7 @@ export default function ProductPage() {
                 <div className="min-w-0 flex-1">
                   <div className="overflow-hidden rounded-xl border border-brand-line bg-white">
                     <div
-                      className={`relative aspect-square bg-white ${!showVideo && product.image?.[selectedImage] ? (zoom.active ? "cursor-zoom-out" : "cursor-zoom-in") : ""}`}
+                      className={`relative aspect-square overflow-hidden bg-white ${!showVideo && product.image?.[selectedImage] ? (zoom.active ? "cursor-zoom-out" : "cursor-zoom-in") : ""}`}
                       onClick={() => { if (!showVideo && product.image?.[selectedImage]) setZoom((current) => ({ ...current, active: !current.active })); }}
                       onMouseMove={zoom.active ? moveZoom : undefined}
                       onMouseLeave={() => setZoom((current) => ({ ...current, active: false }))}
@@ -187,7 +188,7 @@ export default function ProductPage() {
                       {showVideo && product.video ? (
                         <video ref={videoRef} src={product.video} controls autoPlay playsInline preload="auto" className="h-full w-full object-contain" />
                       ) : product.image?.[selectedImage] ? (
-                        <Image src={product.image[selectedImage]} alt={product.name} fill priority sizes="(max-width: 1024px) 100vw, 50vw" className="object-contain p-7 transition-transform duration-200 ease-out md:p-12" style={{ transform: zoom.active ? "scale(2.2)" : "scale(1)", transformOrigin: `${zoom.x}% ${zoom.y}%` }} />
+                        <FramedImage framing={product.image_framings?.[selectedImage]} src={product.image[selectedImage]} alt={product.name} priority sizes="(max-width: 1024px) 100vw, 50vw" className="object-contain p-7 transition-transform duration-200 ease-out md:p-12" style={{ transform: zoom.active ? "scale(2.2)" : "scale(1)", transformOrigin: `${zoom.x}% ${zoom.y}%` }} />
                       ) : (
                         <div className="grid h-full place-items-center text-sm text-brand-muted">Imagen no disponible</div>
                       )}
@@ -224,7 +225,7 @@ export default function ProductPage() {
                   <div className="mx-auto mt-4 grid max-w-[27rem] grid-cols-4 gap-3 sm:hidden">
                     {product.image?.map((image, index) => (
                       <button key={`${image}-${index}`} onClick={() => { setSelectedImage(index); setShowVideo(false); setZoom((current) => ({ ...current, active: false })); }} className={`relative box-border block aspect-square w-full overflow-hidden border-2 bg-white ${selectedImage === index && !showVideo ? "border-brand-accent" : "border-brand-line"}`} aria-label={`Ver imagen ${index + 1}`}>
-                        <Image src={image} alt="" fill sizes="96px" className="object-contain p-2" />
+                        <FramedImage framing={product.image_framings?.[index]} src={image} alt="" sizes="96px" className="object-contain p-2" />
                       </button>
                     ))}
                     {product.video && (

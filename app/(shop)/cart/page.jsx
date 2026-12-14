@@ -1,9 +1,9 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { Minus, Plus, ShoppingBag, Trash2 } from "lucide-react";
 import OrderSummary from "@/components/OrderSummary";
+import FramedImage from "@/components/FramedImage";
 import { useAppContext } from "@/context/AppContext";
 import Container from "@/components/ui/Container";
 import Price from "@/components/ui/Price";
@@ -55,7 +55,7 @@ export default function Cart() {
                 {cartProducts.map(({ product, quantity }) => (
                   <article key={product._id} className="grid grid-cols-[88px_1fr] gap-4 py-5 sm:grid-cols-[112px_1fr_auto] sm:gap-6">
                     <Link href={`/product/${product._id}`} className="relative aspect-square bg-white">
-                      {product.image?.[0] && <Image src={product.image[0]} alt={product.name} fill sizes="112px" className="object-contain p-2" />}
+                      {product.image?.[0] && <FramedImage framing={product.image_framings?.[0]} src={product.image[0]} alt={product.name} sizes="112px" className="object-contain p-2" />}
                     </Link>
                     <div className="min-w-0">
                       <Link href={`/product/${product._id}`} className="line-clamp-2 text-sm font-medium text-brand-ink hover:text-brand-accent">{product.name}</Link>

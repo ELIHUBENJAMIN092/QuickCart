@@ -7,8 +7,9 @@ import toast from "react-hot-toast";
 import { ArrowDown, ArrowUp, ChevronDown, ImagePlus, Plus } from "lucide-react";
 import { useAppContext } from "@/context/AppContext";
 import PageHeader from "@/components/seller/PageHeader";
+import FramingEditor from "@/components/seller/FramingEditor";
 import { categories } from "@/lib/categories";
-import { newSlide, slideImage } from "@/lib/carousel";
+import { FRAMING_DEFAULTS, framingStyle, newSlide, slideImage } from "@/lib/carousel";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import { uploadProductFile } from "@/lib/supabase/storage";
 import { optimizeImage } from "@/lib/imageOptimize";
@@ -32,6 +33,7 @@ function SlideEditor({ slide, isNew = false, reordering, canMoveUp, canMoveDown,
   }, [file, preview]);
 
   const update = (field) => (event) => setForm((current) => ({ ...current, [field]: event.target.value }));
+  const setFraming = (changes) => setForm((current) => ({ ...current, ...changes }));
 
   const save = async (event) => {
     event.preventDefault();
@@ -78,7 +80,7 @@ function SlideEditor({ slide, isNew = false, reordering, canMoveUp, canMoveDown,
           className="flex min-w-0 flex-1 items-center gap-3 rounded-xl px-1 py-1 text-left transition hover:bg-brand-sand/30"
         >
           <span className="relative h-12 w-20 shrink-0 overflow-hidden rounded-lg border border-brand-line bg-brand-sand">
-            <Image src={preview} alt="" fill unoptimized={Boolean(file)} sizes="80px" className="object-cover" />
+            <Image src={preview} alt="" fill unoptimized={Boolean(file)} sizes="80px" className="object-cover" style={framingStyle(form)} />
           </span>
           <span className="min-w-0 flex-1">
             <span className="flex items-center gap-2">
@@ -122,16 +124,14 @@ function SlideEditor({ slide, isNew = false, reordering, canMoveUp, canMoveDown,
 
       <form id={formId} onSubmit={save} className={`grid gap-5 border-t border-brand-line p-4 sm:p-5 lg:grid-cols-[300px_1fr] lg:gap-6 ${open ? "" : "hidden"}`}>
         <div>
-          <div className="relative aspect-video overflow-hidden rounded-xl border border-brand-line bg-brand-sand">
-            <Image src={preview} alt="" fill unoptimized={Boolean(file)} sizes="(max-width: 1024px) 100vw, 300px" className="object-cover" />
-          </div>
-          <label className="mt-3 flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-brand-line bg-brand-sand/30 px-3 py-2.5 text-xs font-medium text-brand-accent transition hover:border-brand-accent hover:bg-brand-accent-soft/40">
+          <FramingEditor framing={form} src={preview} unoptimized={Boolean(file)} onChange={setFraming} />
+          <label className="mt-4 flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-brand-line bg-brand-sand/30 px-3 py-2.5 text-xs font-medium text-brand-accent transition hover:border-brand-accent hover:bg-brand-accent-soft/40">
             <ImagePlus size={16} /> <span className="min-w-0 truncate">{file ? file.name : "Cambiar imagen"}</span>
-            <input type="file" accept="image/*" className="sr-only" onChange={(event) => { setFile(event.target.files?.[0] || null); setResetImage(false); }} />
+            <input type="file" accept="image/*" className="sr-only" onChange={(event) => { const selected = event.target.files?.[0] || null; setFile(selected); setResetImage(false); if (selected) setFraming(FRAMING_DEFAULTS); }} />
           </label>
           <p className="mt-2 text-[11px] leading-4 text-brand-muted">Se optimiza sola antes de subirla. Máximo 8 MB.</p>
           {(form.image_url || file) && (
-            <button type="button" onClick={() => { setFile(null); setResetImage(true); }} className="mt-1 block w-full text-center text-xs text-brand-accent hover:underline sm:text-left">Restaurar imagen original</button>
+            <button type="button" onClick={() => { setFile(null); setResetImage(true); setFraming(FRAMING_DEFAULTS); }} className="mt-1 block w-full text-center text-xs text-brand-accent hover:underline sm:text-left">Restaurar imagen original</button>
           )}
         </div>
 

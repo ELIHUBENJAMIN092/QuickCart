@@ -30,6 +30,10 @@ The seller dashboard's **Marcas de confianza** page manages the logo carousel. U
 
 Apply `migrations/20261210120000_social_posts.sql` to create the social media catalog. The seller dashboard's **Redes sociales** page uploads Facebook posts as square-format images (JPG, PNG, or WebP, optimized in the browser) or videos (MP4, WebM, or MOV up to 100 MB), stored under `product-media/<seller>/social`. They appear in the **Redes** tab of the home products section as a carousel, and sellers can reorder and remove them.
 
+Apply `migrations/20261214120000_carousel_framing.sql` to store the framing of each home carousel slide (zoom and image position). Sellers adjust it in **Carrusel** with the zoom slider and the arrow buttons, and the storefront applies the same framing. The migration assumes the `carousel_slides` table from the base schema already exists.
+
+Apply `migrations/20261215120000_product_image_framing.sql` to store the framing (zoom and image position) of each product photo. **Añadir producto** lets sellers frame each of the three photos, the storefront cards, product page, cart and menu apply it, and sellers can only write framings for their own products. The framings are stored per image URL, so they survive reordering and replacing photos.
+
 The seller dashboard's **Certificaciones** page manages the certified rating seals. Uploaded JPG, PNG, and WebP seals are optimized in the browser, each one has an adjustable display height, and sellers can add, rename, resize, reorder, and remove them. The seals are overlaid only on the first slide of the home carousel.
 
 The seller dashboard's **Contactos** page manages the WhatsApp numbers shown in the Contact section of **Nosotros**. Sellers can add, rename, edit the phone number, reorder, and remove contacts; each one opens a WhatsApp conversation using the Ecuador country code.

@@ -20,6 +20,9 @@ import axios from "axios";
 import toast from "react-hot-toast";
 import { useAppContext } from "@/context/AppContext";
 import PageHeader from "@/components/seller/PageHeader";
+import FramingEditor, { SQUARE_FRAME_VIEWS } from "@/components/seller/FramingEditor";
+import FramedImage from "@/components/FramedImage";
+import { FRAMING_DEFAULTS, normalizeFraming } from "@/lib/carousel";
 import { categories, isLabelPrinterSubcategory, isValidHttpsUrl, printerTypes } from "@/lib/categories";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import { uploadProductFile } from "@/lib/supabase/storage";
@@ -73,6 +76,8 @@ export default function AddProduct() {
   const { getToken, fetchProductData, user } = useAppContext();
   const [step, setStep] = useState(0);
   const [files, setFiles] = useState([]);
+  const [framings, setFramings] = useState(() => [0, 1, 2].map(() => ({ ...FRAMING_DEFAULTS })));
+  const [framingIndex, setFramingIndex] = useState(0);
   const [video, setVideo] = useState(null);
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
@@ -181,6 +186,7 @@ export default function AddProduct() {
         next[index] = processed;
         return next;
       });
+      setFramings((current) => current.map((item, position) => (position === index ? { ...FRAMING_DEFAULTS } : item)));
     } catch (error) {
       toast.error(error.message || "No se pudo procesar la imagen.");
     } finally {
@@ -188,10 +194,16 @@ export default function AddProduct() {
     }
   };
 
+  const setFramingAt = (index, changes) => {
+    setFramings((current) => current.map((item, position) => (position === index ? { ...item, ...changes } : item)));
+  };
+
   const resetForm = () => {
     setShowErrors(false);
     setStep(0);
     setFiles([]);
+    setFramings([0, 1, 2].map(() => ({ ...FRAMING_DEFAULTS })));
+    setFramingIndex(0);
     setVideo(null);
     setName("");
     setDescription("");
@@ -245,6 +257,7 @@ export default function AddProduct() {
           offerPrice,
           stock,
           imagePaths,
+          imageFramings: [0, 1, 2].filter((index) => files[index]).map((index) => normalizeFraming(framings[index])),
           videoPath,
           catalogPath,
           brandLogoPath,
@@ -346,7 +359,7 @@ export default function AddProduct() {
                     />
                     {imagePreviews[index] ? (
                       <>
-                        <Image src={imagePreviews[index]} alt={`Vista previa de imagen ${index + 1}`} fill unoptimized className="object-contain p-2 sm:p-3" />
+                        <FramedImage framing={framings[index]} src={imagePreviews[index]} alt={`Vista previa de imagen ${index + 1}`} unoptimized className="object-contain p-2 sm:p-3" />
                         <span className="absolute bottom-1.5 max-w-[calc(100%-0.75rem)] truncate rounded-full bg-white/95 px-2 py-0.5 text-[9px] font-semibold text-brand-ink shadow sm:bottom-2 sm:px-3 sm:py-1 sm:text-[10px]">{index === 0 ? "Principal · Cambiar" : "Cambiar"}</span>
                       </>
                     ) : (
@@ -362,6 +375,41 @@ export default function AddProduct() {
               </div>
               {errorOf("photo") && <p role="alert" className="mt-2 text-[11px] text-brand-sale">{errorOf("photo")}</p>}
               <p className="mt-3 text-xs leading-5 text-brand-muted">JPG, PNG o WebP · Máximo 8 MB por imagen. Se optimizan y se intenta quitar el fondo blanco y sus sombras automáticamente. Revisa la vista previa; para fondos complejos usa una imagen transparente.</p>
+
+              {files[0] && (
+                <div className="mt-6 rounded-2xl border border-brand-line bg-brand-sand/30 p-4 sm:p-5">
+                  <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+                    <p className="text-xs font-semibold text-brand-ink">Encuadre de cada foto</p>
+                    <div className="flex gap-1">
+                      {[0, 1, 2].map((index) => (
+                        <button
+                          key={index}
+                          type="button"
+                          disabled={!files[index]}
+                          aria-pressed={framingIndex === index}
+                          onClick={() => setFramingIndex(index)}
+                          className={`rounded-lg px-3 py-1.5 text-[11px] font-semibold transition disabled:opacity-40 ${framingIndex === index ? "bg-brand-accent text-white" : "bg-white text-brand-charcoal hover:bg-brand-sand"}`}
+                        >
+                          Foto {index + 1}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                  <div className="mx-auto w-full max-w-xs">
+                    {imagePreviews[framingIndex] && (
+                      <FramingEditor
+                        framing={framings[framingIndex]}
+                        src={imagePreviews[framingIndex]}
+                        unoptimized
+                        views={SQUARE_FRAME_VIEWS}
+                        imageClass="object-contain p-5 sm:p-7"
+                        hint="Así se verá en la tarjeta del catálogo."
+                        onChange={(changes) => setFramingAt(framingIndex, changes)}
+                      />
+                    )}
+                  </div>
+                </div>
+              )}
 
               <div className="mt-6 grid gap-4 sm:grid-cols-2">
                 <Field label="Video del producto" hint="(opcional, máximo 100 MB)">
@@ -518,7 +566,7 @@ export default function AddProduct() {
               />
               <div className="grid gap-5 rounded-2xl bg-brand-sand/60 p-4 sm:grid-cols-[180px_1fr] sm:p-6">
                 <div className="relative aspect-square overflow-hidden rounded-xl bg-white">
-                  {imagePreviews[0] && <Image src={imagePreviews[0]} alt={name} fill unoptimized className="object-contain p-3" />}
+                  {imagePreviews[0] && <FramedImage framing={framings[0]} src={imagePreviews[0]} alt={name} unoptimized className="object-contain p-3" />}
                 </div>
                 <div className="min-w-0">
                   <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-brand-accent">{selectedCategory?.name}{subcategory ? ` · ${selectedCategory?.subcategories.find((item) => item.slug === subcategory)?.name || ""}` : ""}</p>

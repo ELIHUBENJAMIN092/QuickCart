@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { revalidateTag } from "next/cache";
 import authSeller from "@/lib/authSeller";
-import { buildSlides } from "@/lib/carousel";
+import { buildSlides, normalizeFraming } from "@/lib/carousel";
 import { validateSlideBody } from "@/lib/carouselServer";
 import { loadCategoryRows } from "@/lib/categoryServer";
 import { createSupabasePublicClient, getAuthenticatedSupabase } from "@/lib/supabase/server";
@@ -34,6 +34,7 @@ export async function POST(request) {
     if (invalid) {
       return NextResponse.json({ success: false, message: invalid }, { status: 400 });
     }
+    Object.assign(values, normalizeFraming(body));
 
     if (body.imagePath) {
       values.image_url = await validateProductFile(

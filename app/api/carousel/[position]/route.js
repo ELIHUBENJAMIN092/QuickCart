@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
+import { revalidateTag } from "next/cache";
 import authSeller from "@/lib/authSeller";
+import { normalizeFraming } from "@/lib/carousel";
 import { validateSlideBody } from "@/lib/carouselServer";
 import { loadCategoryRows } from "@/lib/categoryServer";
 import { getAuthenticatedSupabase } from "@/lib/supabase/server";
@@ -23,6 +25,7 @@ export async function PUT(request, { params }) {
     if (invalid) {
       return NextResponse.json({ success: false, message: invalid }, { status: 400 });
     }
+    Object.assign(values, normalizeFraming(body));
 
     if (body.imagePath) {
       values.image_url = await validateProductFile(
@@ -39,6 +42,7 @@ export async function PUT(request, { params }) {
     });
     if (error) throw error;
 
+    revalidateTag("home-carousel");
     return NextResponse.json({ success: true, message: "Diapositiva guardada." });
   } catch (error) {
     console.error("Error guardando diapositiva:", error);

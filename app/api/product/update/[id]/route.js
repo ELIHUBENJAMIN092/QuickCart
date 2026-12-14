@@ -7,6 +7,8 @@ import { mapProduct } from "@/lib/supabase/records";
 import { textToSpecifications } from "@/lib/specsText";
 import { removeProductMedia, validateProductFile } from "@/lib/supabase/storage";
 import { isUuid } from "@/lib/validation";
+import { imageFramingRows, loadImageFramings } from "@/lib/productFraming";
+import { logError } from "@/lib/logger";
 
 export async function PUT(request, context) {
   try {
@@ -110,6 +112,15 @@ export async function PUT(request, context) {
       .select("*")
       .single();
     if (error) throw error;
+
+    const existingFramings = (await loadImageFramings(supabase, id))[id] || {};
+    const framings = imageSlots.map((slot, index) => slot?.framing ?? existingFramings[imageUrls[index]]);
+    const { error: framingError } = await supabase.from("product_image_framings").delete().eq("product_id", id);
+    if (framingError) logError("No se pudo limpiar el encuadre anterior de las imágenes:", framingError);
+    else {
+      const { error: insertError } = await supabase.from("product_image_framings").insert(imageFramingRows(id, imageUrls, framings));
+      if (insertError) logError("No se pudo actualizar el encuadre de las imágenes:", insertError);
+    }
 
     const oldMedia = [
       ...currentImages.filter((url) => !imageUrls.includes(url)),

@@ -28,6 +28,7 @@ jest.mock("@/lib/carousel", () => ({
     { position: 6, category: "categoria-personalizada", primary_label: "Ver categoría personalizada" },
   ],
   slideImage: () => "/slide.png",
+  framingStyle: () => ({}),
 }), { virtual: true });
 
 describe("enlaces del carrusel", () => {

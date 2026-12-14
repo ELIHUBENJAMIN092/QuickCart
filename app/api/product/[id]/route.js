@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createSupabasePublicClient, getAuthenticatedSupabase } from "@/lib/supabase/server";
 import { mapProduct } from "@/lib/supabase/records";
+import { attachImageFramings, loadImageFramings } from "@/lib/productFraming";
 
 export async function GET(request, { params }) {
   try {
@@ -18,8 +19,9 @@ export async function GET(request, { params }) {
       );
     }
 
+    const [product] = attachImageFramings([mapProduct(data)], await loadImageFramings(supabase, data.id));
     return NextResponse.json(
-      { success: true, product: mapProduct(data) },
+      { success: true, product },
       { headers: { "Cache-Control": "private, no-store" } }
     );
   } catch (error) {

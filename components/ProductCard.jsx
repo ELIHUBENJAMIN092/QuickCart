@@ -8,6 +8,7 @@ import { getCategoryName, getSubcategoryName } from "@/lib/categories";
 import Badge from "@/components/ui/Badge";
 import Price from "@/components/ui/Price";
 import { getDiscountPercent } from "@/lib/pricing";
+import FramedImage from "@/components/FramedImage";
 
 export default function ProductCard({ product }) {
   const { currency, addToCart, commerceEnabled, user } = useAppContext();
@@ -16,6 +17,7 @@ export default function ProductCard({ product }) {
   const discountPercent = hasOffer ? getDiscountPercent(product) : 0;
   const image = product.image?.[0];
   const secondaryImage = product.image?.[1] || image;
+  const framings = product.image_framings || [];
   const soldOut = Number(product.stock) <= 0;
   const isNew = product.is_new === true;
 
@@ -37,8 +39,8 @@ export default function ProductCard({ product }) {
       <Link href={href} className="relative mx-2 block aspect-square overflow-hidden rounded-xl bg-brand-sand/40 sm:mx-3">
         {image && (
           <>
-            <Image src={image} alt={product.name} fill sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw" className={`object-contain p-5 transition duration-500 group-hover:scale-105 sm:p-7 ${product.image?.[1] ? "group-hover:opacity-0" : ""}`} />
-            {product.image?.[1] && <Image src={secondaryImage} alt="" fill sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw" className="object-contain p-5 opacity-0 transition duration-500 group-hover:scale-[1.03] group-hover:opacity-100 sm:p-7" />}
+            <FramedImage framing={framings[0]} src={image} alt={product.name} sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw" className={`object-contain p-5 transition duration-500 group-hover:scale-105 sm:p-7 ${product.image?.[1] ? "group-hover:opacity-0" : ""}`} />
+            {product.image?.[1] && <FramedImage framing={framings[1]} src={secondaryImage} alt="" sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw" className="object-contain p-5 opacity-0 transition duration-500 group-hover:scale-[1.03] group-hover:opacity-100 sm:p-7" />}
           </>
         )}
         {discountPercent > 0 && (

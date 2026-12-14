@@ -7,6 +7,7 @@ import { mapProduct } from "@/lib/supabase/records";
 import { textToSpecifications } from "@/lib/specsText";
 import { validateProductFile } from "@/lib/supabase/storage";
 import { logError } from "@/lib/logger";
+import { imageFramingRows } from "@/lib/productFraming";
 
 export async function POST(request) {
   try {
@@ -91,6 +92,12 @@ export async function POST(request) {
       .single();
 
     if (error) throw error;
+
+    const { error: framingError } = await supabase
+      .from("product_image_framings")
+      .insert(imageFramingRows(data.id, imageUrls, body.imageFramings));
+    if (framingError) logError("No se pudo guardar el encuadre de las imágenes:", framingError);
+
     return NextResponse.json({
       success: true,
       message: "Producto agregado.",

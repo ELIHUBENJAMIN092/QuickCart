@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { ArrowRight, ChevronLeft, ChevronRight, Pause, Play } from "lucide-react";
 import CertificationSeals from "@/components/CertificationSeals";
-import { buildSlides, slideImage } from "@/lib/carousel";
+import { buildSlides, framingStyle, slideImage } from "@/lib/carousel";
 
 const SLIDE_DURATION = 6000;
 
@@ -70,6 +70,7 @@ export default function HeaderSlider({ initialSlides, initialCertifications }) {
                 quality={70}
                 sizes="100vw"
                 className="object-cover object-center"
+                style={framingStyle(slide)}
               />
             )}
             <div className="absolute inset-0 bg-gradient-to-r from-brand-ink/90 via-brand-ink/65 to-brand-ink/10" />
