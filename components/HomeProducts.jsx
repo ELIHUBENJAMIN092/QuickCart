@@ -7,8 +7,8 @@ import ProductCard from "./ProductCard";
 import { useAppContext } from "@/context/AppContext";
 import Container from "@/components/ui/Container";
 import SectionHeading from "@/components/ui/SectionHeading";
-import Button from "@/components/ui/Button";
 import SocialCarousel from "@/components/SocialCarousel";
+import CatalogTeaser from "@/components/CatalogTeaser";
 
 const tabs = [
   { id: "featured", label: "Selección destacada" },
@@ -18,7 +18,7 @@ const tabs = [
 ];
 
 export default function HomeProducts({ socialPosts = [] }) {
-  const { products, router } = useAppContext();
+  const { products } = useAppContext();
   const [activeTab, setActiveTab] = useState("featured");
   const visibleProducts = useMemo(() => {
     if (activeTab === "offers") {
@@ -65,11 +65,9 @@ export default function HomeProducts({ socialPosts = [] }) {
             ) : (
               <p className="py-12 text-center text-sm text-brand-muted">No hay productos disponibles en esta selección por el momento.</p>
             )}
-            <div className="mt-10 text-center">
-              <Button variant="primary" onClick={() => router.push("/all-products")}>Explorar catálogo</Button>
-            </div>
           </>
         )}
+        <CatalogTeaser products={products} />
       </Container>
     </section>
   );

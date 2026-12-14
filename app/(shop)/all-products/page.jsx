@@ -3,7 +3,7 @@
 import { Suspense, useEffect, useMemo, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
-import { Search, X } from "lucide-react";
+import { Download, Search, X } from "lucide-react";
 import ProductCard from "@/components/ProductCard";
 import { useAppContext } from "@/context/AppContext";
 import BrandCarousel from "@/components/BrandLogos";
@@ -84,11 +84,28 @@ function AllProductsContent() {
     <>
       <main>
         <Container className="py-12 md:py-16">
-          <div className="mb-10 border-b border-brand-line pb-10">
-            <p className="mb-3 text-xs text-brand-muted"><Link href="/" className="hover:text-brand-accent">Inicio</Link> <span className="px-1">/</span> Catálogo</p>
-            <p className="mb-3 text-[11px] font-semibold uppercase tracking-[0.22em] text-brand-accent">COMPEL · Catálogo</p>
-            <h1 className="font-display text-4xl leading-[0.96] text-brand-ink md:text-6xl">Soluciones para tu operación.</h1>
-            <p className="mt-4 text-sm text-brand-muted">{filteredProducts.length} productos disponibles</p>
+          <div className="mb-10 flex flex-col gap-6 border-b border-brand-line pb-10 lg:flex-row lg:items-end lg:justify-between">
+            <div>
+              <p className="mb-3 text-xs text-brand-muted"><Link href="/" className="hover:text-brand-accent">Inicio</Link> <span className="px-1">/</span> Catálogo</p>
+              <p className="mb-3 text-[11px] font-semibold uppercase tracking-[0.22em] text-brand-accent">COMPEL · Catálogo</p>
+              <h1 className="font-display text-4xl leading-[0.96] text-brand-ink md:text-6xl">Soluciones para tu operación.</h1>
+              <p className="mt-4 text-sm text-brand-muted">{filteredProducts.length} productos disponibles</p>
+            </div>
+            <div className="flex flex-wrap items-center gap-3">
+              <Link
+                href="/catalogo"
+                className="inline-flex items-center border border-brand-ink px-5 py-3 text-[11px] font-semibold uppercase tracking-[0.14em] text-brand-ink transition hover:bg-brand-ink hover:text-white"
+              >
+                Ver folleto
+              </Link>
+              <a
+                href="/api/catalog/pdf"
+                download="Catalogo-COMPEL-2026.pdf"
+                className="inline-flex items-center gap-2 bg-brand-accent px-5 py-3 text-[11px] font-semibold uppercase tracking-[0.14em] text-white transition hover:bg-brand-ink"
+              >
+                <Download size={15} /> Descargar catálogo
+              </a>
+            </div>
           </div>
 
           <div className="grid gap-8 lg:grid-cols-[240px_1fr]">

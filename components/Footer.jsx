@@ -96,6 +96,8 @@ export default function Footer() {
           <div>
             <h2 className="mb-5 text-[11px] font-semibold uppercase tracking-[0.2em] text-brand-ink">Empresa y soporte</h2>
             <ul className="space-y-3 text-sm text-brand-muted">
+              <li><Link href="/catalogo" className="transition hover:text-brand-accent">Catálogo 2026</Link></li>
+              <li><a href="/api/catalog/pdf" download="Catalogo-COMPEL-2026.pdf" className="transition hover:text-brand-accent">Descargar catálogo PDF</a></li>
               <li><Link href="/acerca" className="transition hover:text-brand-accent">Nosotros y contacto</Link></li>
               <li><button ref={privacyButtonRef} onClick={() => setShowPDF(true)} className="transition hover:text-brand-accent">Política de privacidad</button></li>
               <li><Link href="/politica-de-cookies" className="transition hover:text-brand-accent">Política de cookies</Link></li>

@@ -122,3 +122,42 @@ button.absolute.inset-0 {
   font-weight: 700 !important;
   letter-spacing: -0.035em;
 }
+
+/* Catálogo tipo folleto: páginas con proporción A4 horizontal en escritorio y
+   altura libre en móvil, donde las fichas se apilan y se pueden desplazar. */
+.browse-page,
+.browse-cover {
+  min-height: 760px;
+  animation: catalog-page-in 240ms ease-out;
+}
+
+.browse-cover {
+  min-height: 0;
+}
+
+@media (min-width: 640px) {
+  .browse-page,
+  .browse-cover {
+    aspect-ratio: 1414 / 1000;
+    min-height: 0;
+  }
+}
+
+@keyframes catalog-page-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .browse-page,
+  .browse-cover {
+    animation: none;
+  }
+}
+
