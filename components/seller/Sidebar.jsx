@@ -23,6 +23,7 @@ import {
   ShoppingBag,
   ShoppingCart,
   Store,
+  Users,
   X,
 } from "lucide-react";
 import { assets } from "@/assets/assets";
@@ -31,7 +32,10 @@ import { useAppContext } from "@/context/AppContext";
 const groups = [
   {
     label: "General",
-    items: [{ name: "Resumen", path: "/seller/dashboard", icon: BarChart3 }],
+    items: [
+      { name: "Resumen", path: "/seller/dashboard", icon: BarChart3 },
+      { name: "Usuarios", path: "/seller/usuarios", icon: Users },
+    ],
   },
   {
     label: "Catálogo",

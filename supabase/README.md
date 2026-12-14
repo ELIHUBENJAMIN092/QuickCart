@@ -36,6 +36,8 @@ Apply `migrations/20261215120000_product_image_framing.sql` to store the framing
 
 Apply `migrations/20261216120000_carousel_settings.sql` to store the home carousel timing. In **Carrusel**, sellers set how many seconds each slide stays visible (2 to 30, in half-second steps); the storefront carousel and its progress bar use the same value.
 
+The seller dashboard's **Usuarios** page invites administrators by email (`app/api/admins`). It uses Supabase Auth's invite flow, so the invited person sets a password from the email and then signs in at `/sign-in`; the invitation redirects to `/update-password`, which must be listed in the allowed redirect URLs. If the email already has an account, the page only grants it the seller role. Revoking access sets the profile role to `customer` and is blocked for your own account and for the last remaining administrator. These routes use `SUPABASE_SERVICE_ROLE_KEY` on the server only, after checking the caller is a seller. Confirm which role value your ordinary customers have (the code assumes `customer`).
+
 The seller dashboard's **Certificaciones** page manages the certified rating seals. Uploaded JPG, PNG, and WebP seals are optimized in the browser, each one has an adjustable display height, and sellers can add, rename, resize, reorder, and remove them. The seals are overlaid only on the first slide of the home carousel.
 
 The seller dashboard's **Contactos** page manages the WhatsApp numbers shown in the Contact section of **Nosotros**. Sellers can add, rename, edit the phone number, reorder, and remove contacts; each one opens a WhatsApp conversation using the Ecuador country code.
