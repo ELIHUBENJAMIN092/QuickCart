@@ -22,11 +22,34 @@ function ContactCard({ contact, index, total, busy, disabled, onMove, onDelete, 
   const { getToken } = useAppContext();
   const [name, setName] = useState(contact.name);
   const [phone, setPhone] = useState(contact.phone);
+  const [visible, setVisible] = useState(contact.visible !== false);
   const [saving, setSaving] = useState(false);
+  const [toggling, setToggling] = useState(false);
 
   const normalizedPhone = normalizeContactPhone(phone);
   const phoneValid = isValidContactPhone(phone);
   const dirty = name.trim() !== contact.name || normalizedPhone !== contact.phone;
+
+  const toggleVisible = async () => {
+    if (toggling || saving) return;
+    setToggling(true);
+    try {
+      const token = await getToken();
+      const { data } = await axios.patch(
+        "/api/contacts",
+        { id: contact.id, visible: !visible },
+        { headers: { Authorization: `Bearer ${token}` } }
+      );
+      if (!data.success) throw new Error(data.message || "No se pudo cambiar la visibilidad.");
+      setVisible(data.contact.visible !== false);
+      onSaved(data.contact);
+      toast.success(data.contact.visible !== false ? "Contacto visible en Nosotros." : "Contacto oculto en Nosotros.");
+    } catch (error) {
+      toast.error(error.response?.data?.message || error.message || "No se pudo cambiar la visibilidad.");
+    } finally {
+      setToggling(false);
+    }
+  };
 
   const save = async () => {
     if (!name.trim()) {
@@ -74,7 +97,7 @@ function ContactCard({ contact, index, total, busy, disabled, onMove, onDelete, 
             >
               {formatContactPhone(contact.phone)}
             </a>
-            <p className="mt-1 text-[11px] leading-4 text-brand-muted">Se muestra en la sección Contacto de Nosotros.</p>
+            <p className="mt-1 text-[11px] leading-4 text-brand-muted">{visible ? "Se muestra en la sección Contacto de Nosotros." : "Oculto en la sección Contacto de Nosotros."}</p>
           </div>
         </div>
 
@@ -109,7 +132,7 @@ function ContactCard({ contact, index, total, busy, disabled, onMove, onDelete, 
         </div>
       </div>
 
-      <div className="mt-3 grid gap-3 border-t border-brand-line pt-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] sm:items-end">
+      <div className="mt-3 grid gap-3 border-t border-brand-line pt-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto_auto] sm:items-end">
         <label className="block min-w-0 text-xs font-medium text-brand-charcoal">
           Nombre o área
           <input value={name} onChange={(event) => setName(event.target.value)} maxLength={80} disabled={disabled} className={inputClass} />
@@ -133,10 +156,28 @@ function ContactCard({ contact, index, total, busy, disabled, onMove, onDelete, 
           </span>
         </label>
 
+        <div className="flex min-h-11 items-center gap-2 sm:pb-6">
+          <button
+            type="button"
+            role="switch"
+            aria-checked={visible}
+            aria-label={`Mostrar a ${contact.name} en Nosotros`}
+            onClick={toggleVisible}
+            disabled={disabled || busy !== "" || toggling || saving}
+            className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent/40 disabled:cursor-not-allowed disabled:opacity-50 ${visible ? "bg-brand-accent" : "bg-brand-line"}`}
+          >
+            <span
+              aria-hidden="true"
+              className={`inline-block h-5 w-5 transform rounded-full bg-white shadow transition ${visible ? "translate-x-5" : "translate-x-0.5"}`}
+            />
+          </button>
+          <span className="whitespace-nowrap text-[11px] font-medium text-brand-charcoal">{visible ? "Visible en Nosotros" : "Oculto en Nosotros"}</span>
+        </div>
+
         <button
           type="button"
           onClick={save}
-          disabled={disabled || !dirty || !phoneValid || saving || busy !== ""}
+          disabled={disabled || !dirty || !phoneValid || saving || busy !== "" || toggling}
           className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-brand-accent px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-accent-hover disabled:cursor-not-allowed disabled:opacity-40"
         >
           <Save size={16} /> {saving ? "Guardando..." : "Guardar"}
@@ -270,7 +311,7 @@ export default function ContactsPage() {
         <PageHeader
           eyebrow="Administración · Contenido"
           title="Contactos"
-          description="Administra los números de WhatsApp que se muestran en la sección Contacto de Nosotros. Puedes cambiar el nombre, el número y su orden."
+          description="Administra los números de WhatsApp que se muestran en la sección Contacto de Nosotros. Puedes cambiar el nombre, el número, su orden y activar o desactivar cada asesor."
         />
 
         <form onSubmit={addContact} className="mt-6 rounded-2xl border border-brand-line bg-white p-4 shadow-sm sm:p-5">

@@ -3,7 +3,7 @@ import { buildPageMetadata } from "@/lib/seo";
 export const metadata = buildPageMetadata({
   title: "Ofertas",
   description:
-    "Productos en oferta de COMPEL: lectores, impresoras, kioscos y accesorios con precio especial en Ecuador.",
+    "Productos en oferta de COMPEL: lectores, impresoras, identificación de pacientes y accesorios con precio especial en Ecuador.",
   path: "/ofertas",
 });
 

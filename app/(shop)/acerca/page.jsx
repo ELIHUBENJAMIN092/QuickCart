@@ -60,16 +60,7 @@ export default function AboutPage() {
                 </a>
               ))}
             </div>
-            <div className="mt-8">
-              <div className="flex flex-wrap items-end justify-between gap-3">
-                <div>
-                  <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-brand-accent">Atención directa</p>
-                  <h3 className="mt-2 font-display text-2xl text-brand-ink md:text-3xl">Escríbenos por WhatsApp</h3>
-                </div>
-                <p className="text-xs text-brand-muted">Elige el contacto que necesitas.</p>
-              </div>
-              <WhatsAppContacts className="mt-5" />
-            </div>
+            <WhatsAppContacts className="mt-8" />
             <div className="mt-8 overflow-hidden rounded-xl border border-brand-line bg-white">
               <iframe
                 title="Ubicación de COMPEL en Quito"

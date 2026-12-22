@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { revalidateTag } from "next/cache";
 import authSeller from "@/lib/authSeller";
 import { logActivity } from "@/lib/activity";
 import {
@@ -21,6 +22,9 @@ const isMissingTable = (error) =>
   error?.code === "42P01" ||
   (/whatsapp_contacts/i.test(error?.message || "") && /find|exist|schema cache/i.test(error?.message || ""));
 
+const isMissingVisibleColumn = (error) =>
+  (error?.code === "42703" || error?.code === "PGRST204") && /visible/i.test(error?.message || "");
+
 function parseName(value) {
   const name = typeof value === "string" ? value.trim() : "";
   if (!name || name.length > 80) return null;
@@ -32,13 +36,19 @@ function parsePhone(value) {
   return isValidContactPhone(phone) ? phone : null;
 }
 
-export async function GET() {
+export async function GET(request) {
   try {
     const supabase = createSupabasePublicClient();
-    const { data, error } = await supabase
-      .from(TABLE)
-      .select("id, name, phone, position, updated_at")
-      .order("position");
+    const onlyVisible = request?.nextUrl?.searchParams?.get("visible") === "1";
+    const query = () => {
+      let builder = supabase.from(TABLE).select("*").order("position");
+      if (onlyVisible) builder = builder.eq("visible", true);
+      return builder;
+    };
+    let { data, error } = await query();
+    if (error && onlyVisible && isMissingVisibleColumn(error)) {
+      ({ data, error } = await supabase.from(TABLE).select("*").order("position"));
+    }
     if (error) throw error;
 
     return NextResponse.json(
@@ -99,11 +109,12 @@ export async function POST(request) {
     const { data, error } = await supabase
       .from(TABLE)
       .insert({ name, phone, position: (last?.position || 0) + 1 })
-      .select("id, name, phone, position, updated_at")
+      .select("*")
       .single();
     if (error) throw error;
 
     await logActivity(supabase, user, { area: "contactos", action: "crear", description: `el contacto «${name}»` });
+    revalidateTag("home-carousel");
     return NextResponse.json(
       { success: true, message: "Contacto agregado.", contact: data },
       { headers: noStore }
@@ -147,7 +158,7 @@ async function reorderContactsDirectly(supabase, order) {
 
   const { data, error } = await supabase
     .from(TABLE)
-    .select("id, name, phone, position, updated_at")
+    .select("*")
     .order("position");
   if (error) throw error;
   return data;
@@ -176,6 +187,7 @@ export async function PATCH(request) {
       const { data: rpcData, error } = await supabase.rpc("reorder_whatsapp_contacts", { new_order: order });
       const data = error ? await reorderContactsDirectly(supabase, order) : rpcData;
       await logActivity(supabase, user, { area: "contactos", action: "reordenar", description: "los contactos de WhatsApp" });
+      revalidateTag("home-carousel");
       return NextResponse.json(
         { success: true, contacts: buildContacts(data), message: "Orden de contactos actualizado." },
         { headers: noStore }
@@ -202,6 +214,12 @@ export async function PATCH(request) {
       }
       values.phone = phone;
     }
+    if (body.visible !== undefined) {
+      if (typeof body.visible !== "boolean") {
+        return NextResponse.json({ success: false, message: "El estado de visibilidad no es válido." }, { status: 400 });
+      }
+      values.visible = body.visible;
+    }
     if (!Object.keys(values).length) {
       return NextResponse.json({ success: false, message: "No hay cambios para guardar." }, { status: 400 });
     }
@@ -210,21 +228,22 @@ export async function PATCH(request) {
       .from(TABLE)
       .update({ ...values, updated_at: new Date().toISOString() })
       .eq("id", body.id)
-      .select("id, name, phone, position, updated_at")
+      .select("*")
       .maybeSingle();
     if (error) throw error;
     if (!data) return NextResponse.json({ success: false, message: "El contacto ya no existe." }, { status: 404 });
 
     await logActivity(supabase, user, { area: "contactos", action: "actualizar", description: `el contacto «${data.name}»` });
+    revalidateTag("home-carousel");
     return NextResponse.json(
       { success: true, contact: data, message: "Contacto actualizado." },
       { headers: noStore }
     );
   } catch (error) {
     console.error("Error actualizando los contactos de WhatsApp:", error);
-    if (isMissingTable(error)) {
+    if (isMissingTable(error) || isMissingVisibleColumn(error)) {
       return NextResponse.json(
-        { success: false, message: `Aplica la migración ${MIGRATION_FILE} para administrar los contactos.` },
+        { success: false, message: `Aplica la migración ${isMissingVisibleColumn(error) ? "20261222170000_whatsapp_contacts_visible.sql" : MIGRATION_FILE} para administrar los contactos.` },
         { status: 409 }
       );
     }
@@ -261,6 +280,7 @@ export async function DELETE(request) {
     if (error) throw error;
 
     await logActivity(supabase, user, { area: "contactos", action: "eliminar", description: `el contacto «${contact.name}»` });
+    revalidateTag("home-carousel");
     return NextResponse.json({ success: true, message: "Contacto eliminado." });
   } catch (error) {
     console.error("Error eliminando un contacto de WhatsApp:", error);

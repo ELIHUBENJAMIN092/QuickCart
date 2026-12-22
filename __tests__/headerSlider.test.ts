@@ -32,6 +32,26 @@ jest.mock("@/lib/carousel", () => ({
 }), { virtual: true });
 
 describe("enlaces del carrusel", () => {
+  it("abre WhatsApp del contacto elegido en el botón secundario", () => {
+    const markup = renderToStaticMarkup(React.createElement(HeaderSlider, {
+      initialSlides: [{
+        position: 1,
+        category: "rfid",
+        eyebrow: "Identificación inteligente",
+        title: "Control y trazabilidad en tiempo real.",
+        description: "Antenas, impresoras y tags RFID.",
+        primary_label: "Descubrir RFID",
+        secondary_label: "Hablar con un asesor",
+        secondary_contact: { id: "28517ab3-936e-4c6c-9368-583e91162028", name: "Carolina", phone: "0984617873" },
+      }],
+    }));
+
+    expect(markup).toContain('href="https://wa.me/593984617873"');
+    expect(markup).toContain('target="_blank"');
+    expect(markup).toContain('rel="noopener noreferrer"');
+    expect(markup).not.toContain('href="/acerca#contacto"');
+  });
+
   it("dirige cada diapositiva a su sección de categoría y mantiene el enlace de contacto", () => {
     const markup = renderToStaticMarkup(React.createElement(HeaderSlider));
 

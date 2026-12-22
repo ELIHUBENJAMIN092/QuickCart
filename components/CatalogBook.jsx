@@ -68,7 +68,7 @@ function CoverPage({ catalog }) {
           </h2>
           <p className="mt-1 font-display text-4xl font-extrabold text-[#A5DF52] sm:text-6xl lg:text-7xl">2026</p>
           <p className="mt-4 max-w-sm text-xs leading-6 text-brand-line sm:text-sm">
-            Código de barras · RFID · Identificación PVC · Cómputo móvil · Kioscos y POS
+            Código de barras · RFID · Identificación PVC · Cómputo móvil · Identificación de pacientes
           </p>
         </div>
 

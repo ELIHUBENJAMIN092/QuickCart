@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { revalidateTag } from "next/cache";
 import authSeller from "@/lib/authSeller";
 import { buildSlides, normalizeFraming } from "@/lib/carousel";
-import { validateSlideBody } from "@/lib/carouselServer";
+import { validateSlideBody, validateSlideContact } from "@/lib/carouselServer";
 import { buildCarouselSettings, loadCarouselSettings } from "@/lib/carouselSettings";
 import { logActivity } from "@/lib/activity";
 import { loadCategoryRows } from "@/lib/categoryServer";
@@ -11,15 +11,33 @@ import { validateProductFile } from "@/lib/supabase/storage";
 
 export const dynamic = "force-dynamic";
 
+const CONTACT_MIGRATION_FILE = "20261222180000_carousel_secondary_contact.sql";
+const isMissingContactColumn = (error) =>
+  (error?.code === "42703" || error?.code === "PGRST204") &&
+  /secondary_contact_id/i.test(error?.message || "");
+
 export async function GET() {
   try {
     const supabase = createSupabasePublicClient();
-    const { data, error } = await supabase.from("carousel_slides").select("*").order("position");
+    const [{ data, error }, probe] = await Promise.all([
+      supabase.from("carousel_slides").select("*").order("position"),
+      supabase.from("carousel_slides").select("position,secondary_contact_id").limit(1),
+    ]);
     if (error) throw error;
-    return NextResponse.json({ success: true, slides: buildSlides(data), settings: await loadCarouselSettings(supabase) });
+    return NextResponse.json({
+      success: true,
+      slides: buildSlides(data),
+      settings: await loadCarouselSettings(supabase),
+      contactFieldReady: !isMissingContactColumn(probe.error),
+    });
   } catch (error) {
     console.error("Error cargando el carrusel:", error);
-    return NextResponse.json({ success: true, slides: buildSlides([]), settings: buildCarouselSettings(null) });
+    return NextResponse.json({
+      success: true,
+      slides: buildSlides([]),
+      settings: buildCarouselSettings(null),
+      contactFieldReady: false,
+    });
   }
 }
 
@@ -36,6 +54,11 @@ export async function POST(request) {
     if (invalid) {
       return NextResponse.json({ success: false, message: invalid }, { status: 400 });
     }
+    const contact = await validateSlideContact(supabase, values.secondary_contact_id);
+    if (contact.error) {
+      return NextResponse.json({ success: false, message: contact.error }, { status: 400 });
+    }
+    values.secondary_contact_id = contact.value;
     Object.assign(values, normalizeFraming(body));
 
     if (body.imagePath) {
@@ -67,6 +90,12 @@ export async function POST(request) {
       return NextResponse.json({
         success: false,
         message: "La base de datos aún limita el carrusel a 4 diapositivas. Aplica la migración 20261027130000_carousel_add_reorder.sql.",
+      }, { status: 409 });
+    }
+    if (isMissingContactColumn(error)) {
+      return NextResponse.json({
+        success: false,
+        message: `Aplica la migración ${CONTACT_MIGRATION_FILE} para guardar el contacto de WhatsApp del botón secundario.`,
       }, { status: 409 });
     }
     return NextResponse.json({ success: false, message: "No se pudo crear la diapositiva." }, { status: 500 });

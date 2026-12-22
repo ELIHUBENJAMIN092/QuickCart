@@ -10,7 +10,7 @@ export const revalidate = 3600;
 export const metadata = buildPageMetadata({
   title: "Catálogo 2026 de productos por categoría",
   description:
-    "Catálogo COMPEL 2026 con todos los productos de código de barras, RFID, identificación PVC, cómputo móvil y kioscos, organizados por categoría. Visualízalo en línea o descárgalo en PDF.",
+    "Catálogo COMPEL 2026 con todos los productos de código de barras, RFID, identificación PVC, cómputo móvil e identificación de pacientes, organizados por categoría. Visualízalo en línea o descárgalo en PDF.",
   path: "/catalogo",
 });
 

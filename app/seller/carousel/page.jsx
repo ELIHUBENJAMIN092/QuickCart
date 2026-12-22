@@ -9,6 +9,7 @@ import { useAppContext } from "@/context/AppContext";
 import PageHeader from "@/components/seller/PageHeader";
 import FramingEditor from "@/components/seller/FramingEditor";
 import { categories } from "@/lib/categories";
+import { buildContacts, formatContactPhone } from "@/lib/contacts";
 import { FRAMING_DEFAULTS, framingStyle, newSlide, slideImage } from "@/lib/carousel";
 import { SLIDE_SECONDS, buildCarouselSettings, isValidSlideSeconds, normalizeSlideSeconds } from "@/lib/carouselSettings";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
@@ -16,8 +17,9 @@ import { uploadProductFile } from "@/lib/supabase/storage";
 import { optimizeImage } from "@/lib/imageOptimize";
 
 const inputClass = "mt-2 w-full rounded-xl border border-brand-line bg-white px-4 py-3 text-base text-brand-ink outline-none transition placeholder:text-brand-muted focus:border-brand-accent focus:ring-2 focus:ring-brand-accent/10 sm:text-sm";
+const CONTACT_MIGRATION_FILE = "20261222180000_carousel_secondary_contact.sql";
 
-function SlideEditor({ slide, isNew = false, reordering, canMoveUp, canMoveDown, onMoveUp, onMoveDown, onSaved, onCancel }) {
+function SlideEditor({ slide, isNew = false, reordering, canMoveUp, canMoveDown, onMoveUp, onMoveDown, onSaved, onCancel, contacts = [], contactFieldReady = true }) {
   const { getToken, user } = useAppContext();
   const [form, setForm] = useState(slide);
   const [file, setFile] = useState(null);
@@ -25,6 +27,8 @@ function SlideEditor({ slide, isNew = false, reordering, canMoveUp, canMoveDown,
   const [saving, setSaving] = useState(false);
   const [open, setOpen] = useState(isNew);
   const category = categories.find((item) => item.slug === form.category);
+  const asksForAdvisor = form.secondary_label.trim().toLowerCase().includes("hablar con un asesor");
+  const selectedContact = contacts.find((contact) => contact.id === form.secondary_contact_id);
   const preview = file ? URL.createObjectURL(file) : resetImage ? slideImage({ ...slide, image_url: "" }) : slideImage(form);
   const formId = `slide-form-${isNew ? "new" : slide.position}`;
 
@@ -154,9 +158,40 @@ function SlideEditor({ slide, isNew = false, reordering, canMoveUp, canMoveDown,
           <label className="block text-xs font-medium text-brand-charcoal">Botón principal <span className="font-normal text-brand-muted">(lleva a {category?.name})</span>
             <input required maxLength={40} value={form.primary_label} onChange={update("primary_label")} className={inputClass} />
           </label>
-          <label className="block text-xs font-medium text-brand-charcoal">Botón secundario <span className="font-normal text-brand-muted">(lleva a Contacto)</span>
+          <label className="block text-xs font-medium text-brand-charcoal">Botón secundario <span className="font-normal text-brand-muted">({selectedContact ? `abre WhatsApp de ${selectedContact.name}` : "lleva a Contacto"})</span>
             <input required maxLength={40} value={form.secondary_label} onChange={update("secondary_label")} className={inputClass} />
           </label>
+
+          {asksForAdvisor && (
+            <div className="rounded-xl border border-brand-line bg-brand-sand/20 p-3 md:col-span-2">
+              <label className="block text-xs font-medium text-brand-charcoal">
+                WhatsApp para «{form.secondary_label.trim() || "Hablar con un asesor"}»
+                <select
+                  value={form.secondary_contact_id || ""}
+                  onChange={update("secondary_contact_id")}
+                  disabled={!contactFieldReady}
+                  className={inputClass}
+                >
+                  <option value="">Sin contacto (abrir Contacto)</option>
+                  {contacts.map((contact) => (
+                    <option key={contact.id} value={contact.id}>
+                      {contact.name} · {formatContactPhone(contact.phone)}
+                      {contact.visible === false ? " (oculto en Nosotros)" : ""}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <p className="mt-2 text-[11px] leading-4 text-brand-muted">
+                {!contactFieldReady
+                  ? `Ejecuta supabase/migrations/${CONTACT_MIGRATION_FILE} en Supabase para guardar esta selección.`
+                  : selectedContact
+                    ? `Al hacer clic, el botón abrirá WhatsApp de ${selectedContact.name} (${formatContactPhone(selectedContact.phone)}).`
+                    : contacts.length
+                      ? "Elige un asesor para que el botón abra su WhatsApp directamente."
+                      : "No hay contactos guardados. Agrégalos en Contactos para poder elegirlos aquí."}
+              </p>
+            </div>
+          )}
 
           <div className="flex flex-col-reverse gap-2 border-t border-brand-line pt-4 md:col-span-2 sm:flex-row sm:items-center sm:justify-end">
             {isNew && (
@@ -182,10 +217,18 @@ export default function CarouselAdmin() {
   const [savedSettings, setSavedSettings] = useState(buildCarouselSettings(null));
   const [secondsInput, setSecondsInput] = useState(String(SLIDE_SECONDS.default));
   const [savingSettings, setSavingSettings] = useState(false);
+  const [contacts, setContacts] = useState([]);
+  const [contactFieldReady, setContactFieldReady] = useState(true);
 
   const load = useCallback(async () => {
-    const { data } = await axios.get("/api/carousel");
+    const [{ data }, contactsResponse] = await Promise.all([
+      axios.get("/api/carousel"),
+      axios.get("/api/contacts").catch(() => null),
+    ]);
     setSlides(data.slides);
+    setContactFieldReady(data.contactFieldReady !== false);
+    const contactRows = contactsResponse?.data?.contacts;
+    setContacts(buildContacts(Array.isArray(contactRows) ? contactRows : []));
     if (data.settings) {
       setSavedSettings(data.settings);
       setSecondsInput(String(data.settings.slideSeconds));
@@ -246,7 +289,7 @@ export default function CarouselAdmin() {
         <PageHeader
           eyebrow="Administración · Contenido"
           title="Carrusel de inicio"
-          description="Edita la imagen, los textos y los botones de cada diapositiva. Puedes agregar nuevas y cambiar su orden con las flechas."
+          description="Edita la imagen, los textos y los botones de cada diapositiva. En «Hablar con un asesor» puedes elegir qué contacto de WhatsApp se abre al hacer clic."
           actions={!adding ? (
             <button onClick={() => setAdding(true)} disabled={!slides} className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-brand-accent px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-accent-hover disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto">
               <Plus size={16} /> Nueva diapositiva
@@ -300,6 +343,8 @@ export default function CarouselAdmin() {
               <SlideEditor
                 isNew
                 slide={newSlide(nextPosition, categories[0]?.slug)}
+                contacts={contacts}
+                contactFieldReady={contactFieldReady}
                 onSaved={reload}
                 onCancel={() => setAdding(false)}
               />
@@ -308,6 +353,8 @@ export default function CarouselAdmin() {
               <SlideEditor
                 key={`${slide.position}-${slide.updated_at || ""}`}
                 slide={slide}
+                contacts={contacts}
+                contactFieldReady={contactFieldReady}
                 reordering={reordering}
                 canMoveUp={index > 0}
                 canMoveDown={index < slides.length - 1}

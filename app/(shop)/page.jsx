@@ -14,7 +14,7 @@ import { buildPageMetadata } from "@/lib/seo";
 export const metadata = buildPageMetadata({
   title: "Inicio: soluciones de identificación y cómputo móvil",
   description:
-    "Descubre en COMPEL lectores de código de barras, soluciones RFID, impresoras de etiquetas, credenciales PVC y kioscos con asesoría en Ecuador.",
+    "Descubre en COMPEL lectores de código de barras, soluciones RFID, impresoras de etiquetas, credenciales PVC e identificación de pacientes con asesoría en Ecuador.",
   path: "/",
 });
 

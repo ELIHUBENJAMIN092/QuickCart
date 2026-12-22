@@ -38,12 +38,23 @@ const legacyRedirects = {
   "/Productos": "/all-products?category=rfid",
 };
 
+// La categoría «Kioscos y POS» se reutilizó para Identificación de Pacientes.
+const categoryRedirects = {
+  "/categoria/kioscos-y-pos": "/categoria/identificacion-de-pacientes",
+};
+
 export async function middleware(request) {
   const { pathname } = request.nextUrl;
 
   const legacyTarget = legacyRedirects[pathname];
   if (legacyTarget) {
     return NextResponse.redirect(new URL(legacyTarget, request.url), 308);
+  }
+
+  for (const [from, to] of Object.entries(categoryRedirects)) {
+    if (pathname === from || pathname.startsWith(`${from}/`)) {
+      return NextResponse.redirect(new URL(`${to}${pathname.slice(from.length)}`, request.url), 308);
+    }
   }
 
   const ip = getClientIp(request);

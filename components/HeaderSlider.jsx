@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { ArrowRight, ChevronLeft, ChevronRight, Pause, Play } from "lucide-react";
 import CertificationSeals from "@/components/CertificationSeals";
 import { buildSlides, framingStyle, slideImage } from "@/lib/carousel";
+import { whatsappHref } from "@/lib/contacts";
 import { SLIDE_SECONDS } from "@/lib/carouselSettings";
 
 export default function HeaderSlider({ initialSlides, initialCertifications, slideSeconds = SLIDE_SECONDS.default }) {
@@ -52,6 +53,8 @@ export default function HeaderSlider({ initialSlides, initialCertifications, sli
     >
       {slides.map((slide, index) => {
         const Heading = index === currentSlide ? "h1" : "h2";
+        const secondaryPhone = slide.secondary_contact?.phone || "";
+        const secondaryHref = secondaryPhone ? whatsappHref(secondaryPhone) : "/acerca#contacto";
         return (
           <div
             key={slide.position}
@@ -83,9 +86,25 @@ export default function HeaderSlider({ initialSlides, initialCertifications, sli
                   <Link href={`/categoria/${encodeURIComponent(slide.category)}`} tabIndex={index === currentSlide ? 0 : -1} className="inline-flex items-center gap-2 rounded-full bg-brand-cream px-6 py-3 text-sm font-semibold text-brand-ink transition hover:bg-white">
                     {slide.primary_label}<ArrowRight size={16} aria-hidden="true" />
                   </Link>
-                  <Link href="/acerca#contacto" tabIndex={index === currentSlide ? 0 : -1} className="rounded-full border border-white/50 px-6 py-3 text-sm font-medium text-white transition hover:bg-white/10">
-                    {slide.secondary_label}
-                  </Link>
+                  {secondaryPhone ? (
+                    <a
+                      href={secondaryHref}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      tabIndex={index === currentSlide ? 0 : -1}
+                      className="rounded-full border border-white/50 px-6 py-3 text-sm font-medium text-white transition hover:bg-white/10"
+                    >
+                      {slide.secondary_label}
+                    </a>
+                  ) : (
+                    <Link
+                      href={secondaryHref}
+                      tabIndex={index === currentSlide ? 0 : -1}
+                      className="rounded-full border border-white/50 px-6 py-3 text-sm font-medium text-white transition hover:bg-white/10"
+                    >
+                      {slide.secondary_label}
+                    </Link>
+                  )}
                 </div>
                 {index === 0 && (
                   <div className="mt-6 md:hidden">

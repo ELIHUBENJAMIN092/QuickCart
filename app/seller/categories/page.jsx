@@ -1,11 +1,10 @@
 "use client";
 
 import Image from "next/image";
-import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import axios from "axios";
 import toast from "react-hot-toast";
-import { ArrowRight, ChevronDown, Crop, Film, Image as ImageIcon, ImagePlus, Plus, Trash2, Upload } from "lucide-react";
+import { ChevronDown, Crop, Film, Image as ImageIcon, ImagePlus, Plus, Trash2, Upload } from "lucide-react";
 import { useAppContext } from "@/context/AppContext";
 import { useConfirm } from "@/components/ui/ConfirmProvider";
 import PageHeader from "@/components/seller/PageHeader";
@@ -389,11 +388,7 @@ function CategoryEditor({ category, position, isNew = false, onSaved, onCancel }
             </div>
 
             <div className="flex flex-wrap items-center justify-between gap-2">
-              {category?.slug === "kioscos-y-pos" && !isNew ? (
-                <Link href="/seller/kioscos" className="inline-flex items-center gap-1.5 text-xs font-semibold text-brand-accent hover:underline">
-                  Editar landing completa <ArrowRight size={13} />
-                </Link>
-              ) : <span />}
+              <span />
               {usesVideo && (form.hero.video_url || videoFile) && (
                 <button type="button" onClick={clearVideo} className="text-xs text-brand-sale hover:underline">Quitar video</button>
               )}

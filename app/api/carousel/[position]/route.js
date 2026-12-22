@@ -3,10 +3,15 @@ import { revalidateTag } from "next/cache";
 import authSeller from "@/lib/authSeller";
 import { normalizeFraming } from "@/lib/carousel";
 import { logActivity } from "@/lib/activity";
-import { validateSlideBody } from "@/lib/carouselServer";
+import { validateSlideBody, validateSlideContact } from "@/lib/carouselServer";
 import { loadCategoryRows } from "@/lib/categoryServer";
 import { getAuthenticatedSupabase } from "@/lib/supabase/server";
 import { validateProductFile } from "@/lib/supabase/storage";
+
+const CONTACT_MIGRATION_FILE = "20261222180000_carousel_secondary_contact.sql";
+const isMissingContactColumn = (error) =>
+  (error?.code === "42703" || error?.code === "PGRST204") &&
+  /secondary_contact_id/i.test(error?.message || "");
 
 export async function PUT(request, { params }) {
   try {
@@ -26,6 +31,11 @@ export async function PUT(request, { params }) {
     if (invalid) {
       return NextResponse.json({ success: false, message: invalid }, { status: 400 });
     }
+    const contact = await validateSlideContact(supabase, values.secondary_contact_id);
+    if (contact.error) {
+      return NextResponse.json({ success: false, message: contact.error }, { status: 400 });
+    }
+    values.secondary_contact_id = contact.value;
     Object.assign(values, normalizeFraming(body));
 
     if (body.imagePath) {
@@ -48,6 +58,12 @@ export async function PUT(request, { params }) {
     return NextResponse.json({ success: true, message: "Diapositiva guardada." });
   } catch (error) {
     console.error("Error guardando diapositiva:", error);
+    if (isMissingContactColumn(error)) {
+      return NextResponse.json({
+        success: false,
+        message: `Aplica la migración ${CONTACT_MIGRATION_FILE} para guardar el contacto de WhatsApp del botón secundario.`,
+      }, { status: 409 });
+    }
     return NextResponse.json({ success: false, message: "No se pudo guardar la diapositiva." }, { status: 500 });
   }
 }

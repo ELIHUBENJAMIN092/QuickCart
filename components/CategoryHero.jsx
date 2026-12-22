@@ -24,11 +24,9 @@ export default function CategoryHero({ category, subcategory }) {
   const primaryUrl = hero.primary_url || "/acerca#contacto";
   const secondaryLabel = hero.secondary_label || "Ver productos";
   const secondaryUrl = hero.secondary_url || "#productos";
-  const videoBackground = category.slug === "kioscos-y-pos" ? "bg-[#edf2f5]" : "bg-brand-ink";
-
   return (
     <section className="bg-white">
-      <div className={`relative isolate h-[45vh] overflow-hidden border-b border-brand-line md:h-[clamp(300px,30vw,720px)] ${hero.video_url ? videoBackground : "bg-brand-sand"}`}>
+      <div className={`relative isolate h-[45vh] overflow-hidden border-b border-brand-line md:h-[clamp(300px,30vw,720px)] ${hero.video_url ? "bg-brand-ink" : "bg-brand-sand"}`}>
         {hero.video_url ? (
           <video
             key={hero.video_url}
