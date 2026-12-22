@@ -9,8 +9,10 @@ import {
   Award,
   BarChart3,
   BadgeCheck,
+  BookOpen,
   CreditCard,
   GalleryHorizontal,
+  Gauge,
   History,
   LayoutGrid,
   List,
@@ -55,6 +57,7 @@ const groups = [
       { name: "Redes sociales", path: "/seller/redes", icon: Share2 },
       { name: "Banner", path: "/seller/banner", icon: Megaphone },
       { name: "Ventana emergente", path: "/seller/popup", icon: PanelTopOpen },
+      { name: "Catálogo WEB", path: "/seller/catalogo-web", icon: BookOpen },
       { name: "Contactos", path: "/seller/contactos", icon: MessageCircle },
     ],
   },
@@ -73,6 +76,7 @@ const groups = [
   {
     label: "Monitoreo",
     items: [
+      { name: "Detalles página", path: "/seller/detalles-pagina", icon: Gauge },
       { name: "Visitas", path: "/seller/visitas", icon: Activity },
       { name: "Actividad", path: "/seller/actividad", icon: History },
     ],

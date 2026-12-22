@@ -8,9 +8,13 @@ import { assets } from "@/assets/assets";
 import { categories } from "@/lib/categories";
 import { useAppContext } from "@/context/AppContext";
 import { COOKIE_CONSENT_OPEN_EVENT } from "@/lib/cookieConsent";
+import { buildFooterSettings, privacyPdfUrl } from "@/lib/footerSettings";
+import { ExternalLink, X } from "lucide-react";
 import toast from "react-hot-toast";
 
-export default function Footer() {
+export default function Footer({ settings }) {
+  const config = settings || buildFooterSettings(null);
+  const pdfUrl = privacyPdfUrl(config);
   useAppContext();
   const [showPDF, setShowPDF] = useState(false);
   const [email, setEmail] = useState("");
@@ -21,12 +25,15 @@ export default function Footer() {
 
   useEffect(() => {
     if (!showPDF) return undefined;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
     closeButtonRef.current?.focus();
     const onKeyDown = (event) => {
       if (event.key === "Escape") setShowPDF(false);
     };
     document.addEventListener("keydown", onKeyDown);
     return () => {
+      document.body.style.overflow = previousOverflow;
       document.removeEventListener("keydown", onKeyDown);
       privacyButtonRef.current?.focus();
     };
@@ -127,16 +134,48 @@ export default function Footer() {
           </div>
         </div>
         <div className="bg-brand-ink px-5 py-5 text-center text-xs text-white">
-          <p>© {new Date().getFullYear()} COMPEL · Tecnología e identificación en Ecuador. Todos los derechos reservados.</p>
-          <p className="mt-2">Pago contra entrega y confirmación manual · Consulta condiciones con nuestro equipo.</p>
+          <p>© {config.year} {config.copyright_text}</p>
+          {config.note_text && <p className="mt-2">{config.note_text}</p>}
         </div>
       </footer>
 
       {showPDF && (
-        <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/60 px-4" role="dialog" aria-modal="true" aria-label="Política de privacidad">
-          <div className="relative h-[80vh] w-full max-w-4xl bg-white">
-            <button ref={closeButtonRef} onClick={() => setShowPDF(false)} className="absolute right-3 top-2 z-10 bg-white px-3 py-1 text-xl" aria-label="Cerrar">×</button>
-            <iframe title="Política de privacidad COMPEL" src="/docs/Politica-de-Privacidad-COMPEL.pdf" className="h-full w-full" />
+        <div className="fixed inset-0 z-[70] flex items-center justify-center p-3 sm:p-6" role="dialog" aria-modal="true" aria-label="Política de privacidad">
+          <button
+            type="button"
+            aria-label="Cerrar visor de política de privacidad"
+            onClick={() => setShowPDF(false)}
+            className="absolute inset-0 h-full w-full cursor-default bg-black/70"
+            tabIndex={-1}
+          />
+          <div className="relative flex h-[85vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl">
+            <div className="flex items-center justify-between gap-3 border-b border-brand-line px-4 py-3 sm:px-5">
+              <p className="min-w-0 truncate font-display text-base text-brand-ink sm:text-lg">Política de privacidad</p>
+              <div className="flex shrink-0 items-center gap-2">
+                <a
+                  href={pdfUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="hidden min-h-9 items-center gap-1.5 rounded-lg border border-brand-line px-3 py-1.5 text-[11px] font-medium text-brand-charcoal transition hover:border-brand-accent hover:text-brand-accent sm:inline-flex"
+                >
+                  <ExternalLink size={13} /> Abrir en pestaña
+                </a>
+                <button
+                  ref={closeButtonRef}
+                  type="button"
+                  onClick={() => setShowPDF(false)}
+                  className="inline-flex min-h-9 items-center gap-1.5 rounded-lg bg-brand-ink px-3 py-1.5 text-[11px] font-semibold text-white transition hover:bg-brand-accent"
+                  aria-label="Cerrar política de privacidad"
+                >
+                  <X size={15} /> Cerrar
+                </button>
+              </div>
+            </div>
+            <iframe
+              title="Política de privacidad COMPEL"
+              src={`${pdfUrl}#view=FitH`}
+              className="h-full min-h-0 w-full flex-1 bg-brand-sand/30"
+            />
           </div>
         </div>
       )}

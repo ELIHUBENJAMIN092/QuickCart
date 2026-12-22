@@ -6,7 +6,7 @@ import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, RotateCcw } from "lucide-rea
 import { FRAMING_DEFAULTS, framingStyle, normalizeFraming } from "@/lib/carousel";
 
 // Carrusel: escritorio ocupa el ancho completo (≈2:1); móvil es vertical (≈3:5).
-export const CAROUSEL_FRAME_VIEWS = {
+const CAROUSEL_FRAME_VIEWS = {
   desktop: { label: "Escritorio", frame: "aspect-[2/1] w-full" },
   mobile: { label: "Móvil", frame: "mx-auto aspect-[3/5] w-44" },
 };
@@ -16,7 +16,7 @@ export const SQUARE_FRAME_VIEWS = {
 
 const PAN_STEP = 5;
 
-export function PanButton({ label, icon: Icon, onClick }) {
+function PanButton({ label, icon: Icon, onClick }) {
   return (
     <button
       type="button"

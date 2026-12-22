@@ -6,7 +6,7 @@ import Sidebar from "@/components/seller/Sidebar";
 import Footer from "@/components/seller/Footer";
 import ScrollToTopFloat from "@/components/ScrollToTopFloat";
 
-export default function SellerShell({ children }) {
+export default function SellerShell({ children, footerSettings }) {
   const [menuOpen, setMenuOpen] = useState(false);
 
   return (
@@ -16,7 +16,7 @@ export default function SellerShell({ children }) {
         <Sidebar open={menuOpen} onClose={() => setMenuOpen(false)} />
         <div className="min-w-0 flex-1">{children}</div>
       </div>
-      <Footer />
+      <Footer settings={footerSettings} />
       <ScrollToTopFloat />
     </div>
   );

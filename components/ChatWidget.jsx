@@ -24,7 +24,7 @@ const STORAGE_KEY = "compel-chat-messages-v1";
 const OPEN_KEY = "compel-chat-open-v1";
 const SESSION_KEY = "compel-chat-session-v1";
 const CONSENT_KEY = "compel-chat-consent-v1";
-const PRIVACY_URL = "/docs/Politica-de-Privacidad-COMPEL.pdf";
+const PRIVACY_URL = "/api/privacy-pdf";
 
 const INITIAL_MESSAGE = {
   id: "welcome",

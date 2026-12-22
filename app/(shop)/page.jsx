@@ -5,7 +5,9 @@ import FeaturedProduct from "@/components/FeaturedProduct";
 import BrandCarousel from "@/components/BrandLogos";
 import HomeEditorial from "@/components/home/HomeEditorial";
 import { getHomeCarousel } from "@/lib/homeCarousel";
+import { getCatalogWebSettings } from "@/lib/catalogWebServer";
 import { getSocialPosts } from "@/lib/socialPostsServer";
+import { syncPageVersion } from "@/lib/pageDetailsServer";
 import { slideImage } from "@/lib/carousel";
 import { buildPageMetadata } from "@/lib/seo";
 
@@ -19,7 +21,13 @@ export const metadata = buildPageMetadata({
 export const dynamic = "force-dynamic";
 
 export default async function Home() {
-  const [{ slides, certifications, settings }, socialPosts] = await Promise.all([getHomeCarousel(), getSocialPosts()]);
+  const [{ slides, certifications, settings }, socialPosts, catalogWeb] = await Promise.all([
+    getHomeCarousel(),
+    getSocialPosts(),
+    getCatalogWebSettings(),
+    // Registra una nueva versión de la página cuando cambia el despliegue.
+    syncPageVersion().catch(() => null),
+  ]);
   const firstSlideImage = slides?.[0] ? slideImage(slides[0]) : null;
   const hero = typeof firstSlideImage === "string" ? firstSlideImage : firstSlideImage?.src;
 
@@ -36,7 +44,7 @@ export default async function Home() {
       <main>
         <HeaderSlider initialSlides={slides} initialCertifications={certifications} slideSeconds={settings?.slideSeconds} />
         <FeaturedProduct />
-        <HomeProducts socialPosts={socialPosts} />
+        <HomeProducts socialPosts={socialPosts} showCatalog={catalogWeb.enabled} />
         <Banner />
         <HomeEditorial />
         <BrandCarousel />

@@ -17,7 +17,7 @@ const tabs = [
   { id: "social", label: "Redes" },
 ];
 
-export default function HomeProducts({ socialPosts = [] }) {
+export default function HomeProducts({ socialPosts = [], showCatalog = true }) {
   const { products } = useAppContext();
   const [activeTab, setActiveTab] = useState("featured");
   const visibleProducts = useMemo(() => {
@@ -67,7 +67,7 @@ export default function HomeProducts({ socialPosts = [] }) {
             )}
           </>
         )}
-        <CatalogTeaser products={products} />
+        {showCatalog && <CatalogTeaser products={products} />}
       </Container>
     </section>
   );
