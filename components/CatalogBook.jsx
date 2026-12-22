@@ -287,7 +287,7 @@ function BackPage({ catalog }) {
           <img src="/api/catalog/qr?target=catalogo" alt="Código QR del catálogo en línea" className="h-16 w-16 bg-white p-1" />
           <div className="text-xs">
             <p className="font-semibold text-white">Catálogo en línea</p>
-            <p className="text-brand-line">tienda-compel.vercel.app/catalogo</p>
+            <p className="text-brand-line">www.compelecuador.com/catalogo</p>
           </div>
         </div>
         <p className="text-[10px] text-brand-line">© 2026 COMPEL · {catalog.total} productos</p>
