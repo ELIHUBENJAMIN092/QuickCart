@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
+import Image from "next/image";
 import { notFound, useParams } from "next/navigation";
 import ProductCard from "@/components/ProductCard";
 import BrandCarousel from "@/components/BrandLogos";
@@ -78,6 +79,26 @@ export default function CategoryPage() {
 
         {sections.map((section) => (
           <section key={section.slug} id={section.slug} className="scroll-mt-24 border-b border-brand-line pb-12 pt-8 md:pb-16 md:pt-10">
+            {category.slug === "computo-movil" && section.slug === "accesorios" ? (
+              <Container className="mb-8 md:mb-10">
+                <figure className="group relative aspect-[16/9] overflow-hidden rounded-2xl border border-brand-line bg-brand-sand shadow-sm md:aspect-[21/8]">
+                  <Image
+                    src="/images/categorias/computo-movil-accesorios.jpg"
+                    alt="Tableta industrial montada con kit de montaje en un montacargas"
+                    fill
+                    sizes="(max-width: 1360px) 100vw, 1360px"
+                    className="object-cover object-[center_55%] transition duration-500 group-hover:scale-[1.02]"
+                  />
+                  <figcaption className="pointer-events-none absolute inset-0 flex items-end bg-gradient-to-t from-brand-ink via-brand-ink/85 to-brand-ink/35 p-6 opacity-0 transition-opacity duration-300 group-hover:opacity-100 md:p-10">
+                    <div className="max-w-3xl text-white">
+                      <p className="text-[10px] font-semibold uppercase tracking-[0.22em] text-white/70 md:text-[11px]">Accesorios de montaje</p>
+                      <p className="mt-2 text-lg font-semibold leading-snug md:text-2xl">Todo lo necesario para instalar y proteger tus tabletas industriales.</p>
+                      <p className="mt-2 text-sm leading-6 text-white/80 md:text-base">Encuentra bases para montacargas, cables para camiones, soportes, cargadores y accesorios de montaje para adaptar tu equipo a cada operación.</p>
+                    </div>
+                  </figcaption>
+                </figure>
+              </Container>
+            ) : null}
             {!section.single && (
               <div className="border-y border-brand-line bg-brand-sand">
                 <Container className="flex items-end justify-between gap-4 py-6 md:py-8">
