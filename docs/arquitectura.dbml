@@ -1,0 +1,56 @@
+---
+diagram_type: arch
+---
+
+// Arquitectura lógica de QuickCart / COMPEL
+// Fuentes: package.json, middleware.js, next.config.mjs, lib/*, supabase/README.md
+// Ver en VS Code (extensión dbdiagram) o pegar el contenido en https://dbdiagram.io
+
+User "Cliente / Vendedor" as user
+Browser "Navegador web" as browser
+
+Proxy "Middleware · bloqueo de IP y redirecciones" as middleware
+Server "Next.js 15 · páginas y API Routes" as app [type: 'nodejs']
+Service "Asistente IA (lib/ai)" as assistant
+
+Service "Supabase Auth" as auth [type: 'supabase']
+Database "Postgres · RLS, RPC create_order, pg_cron" as db [type: 'postgres']
+Storage "Storage · bucket product-media" as storage [type: 'supabase']
+Function "Edge Function send-order-email" as send_email [type: 'supabase']
+
+Cache "Upstash Redis · rate limit y bloqueo IP" as redis [type: 'redis']
+Model "Google Gemini · chat" as gemini [type: 'gemini']
+Service "Deuna · pagos" as deuna
+Service "Resend · correo transaccional" as resend
+Monitoring "Google Analytics 4" as ga
+
+Group "Aplicación QuickCart" as app_host [color: #0b0d12] {
+  middleware
+  app
+  assistant
+}
+
+Group "Supabase" as supabase_cloud [color: #3ecf8e] {
+  auth
+  db
+  storage
+  send_email
+}
+
+Link: user > browser
+Link: browser > middleware [proto: HTTPS, host: 'www.compelecuador.com']
+Link: middleware > app
+Link: browser > auth [proto: HTTPS, label: 'login y recuperación', style: dashed]
+
+Link: app > auth [proto: HTTPS, label: 'sesión y usuarios']
+Link: app > db [proto: HTTPS, label: 'datos, RPC y RLS']
+Link: app > storage [proto: HTTPS, label: 'subida y lectura de medios']
+Link: app > redis [proto: HTTPS, label: 'rate limit y consulta de IPs']
+Link: app > assistant
+Link: app > deuna [proto: HTTPS, label: 'crear y verificar pagos']
+Link: app > send_email [proto: HTTPS, label: 'invocar al crear orden']
+Link: browser > ga [proto: HTTPS, label: 'analytics con consentimiento', style: dashed]
+
+Link: assistant > gemini [proto: HTTPS, label: 'chat, leads y feedback']
+Link: assistant > db [proto: HTTPS, label: 'persistencia de conversaciones']
+Link: send_email > resend [proto: HTTPS, label: 'envío de correo']
