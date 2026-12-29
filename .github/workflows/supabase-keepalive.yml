@@ -1,0 +1,44 @@
+name: Supabase keep-alive
+
+on:
+  schedule:
+    # Cada 6 horas (4 consultas reales al día) para evitar la pausa por inactividad
+    - cron: "0 */6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Consultar Supabase
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
+        run: |
+          set -euo pipefail
+          if [ -z "${SUPABASE_URL}" ] || [ -z "${SUPABASE_PUBLISHABLE_KEY}" ]; then
+            echo "Faltan los secrets SUPABASE_URL y/o SUPABASE_PUBLISHABLE_KEY" >&2
+            exit 1
+          fi
+
+          url="${SUPABASE_URL%/}/rest/v1/site_footer_settings?select=id&id=eq.1"
+          status=$(curl --silent --show-error --max-time 30 \
+            --output /tmp/supabase-keepalive.json --write-out "%{http_code}" \
+            -H "apikey: ${SUPABASE_PUBLISHABLE_KEY}" \
+            "$url")
+
+          echo "HTTP ${status}"
+          cat /tmp/supabase-keepalive.json
+          echo
+
+          case "$status" in
+            2*) echo "Supabase respondió correctamente." ;;
+            *)
+              echo "Error al consultar Supabase (HTTP ${status})." >&2
+              exit 1
+              ;;
+          esac
