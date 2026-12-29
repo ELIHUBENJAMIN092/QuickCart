@@ -591,12 +591,7 @@ export default function Navbar({ initialBanner }) {
 
           {categories.map((category) => {
             if (openMenu !== category.slug) return null;
-            const leaves = category.subcategories.filter(
-              (item) => !item.parent && !category.subcategories.some((child) => child.parent === item.slug)
-            );
-            const parents = category.subcategories.filter((item) =>
-              category.subcategories.some((child) => child.parent === item.slug)
-            );
+            const roots = category.subcategories.filter((item) => !item.parent);
             const imageSrc = category.image_url || category.image;
             const categoryLink = categoryHref(category.slug);
             return (
@@ -606,58 +601,49 @@ export default function Navbar({ initialBanner }) {
               >
                 <div className="mx-auto flex max-w-[1360px] gap-10 px-5 py-8 md:px-8 lg:px-12">
                   <div className="flex min-w-0 flex-1 flex-wrap gap-x-12 gap-y-7">
-                    {leaves.length > 0 && (
-                      <div className="w-[180px] shrink-0">
-                        <Link
-                          href={categoryLink}
-                          onClick={() => setOpenMenu(null)}
-                          className="group flex items-center justify-between gap-2 border-b border-brand-line pb-2.5 text-[13px] font-semibold text-brand-ink transition hover:text-brand-accent"
-                        >
-                          {category.name}
-                          <ChevronRight size={14} className="shrink-0 text-brand-line transition group-hover:text-brand-accent" />
-                        </Link>
-                        <ul className="mt-3 space-y-2.5">
-                          {leaves.map((item) => (
+                    <div className="w-[220px] shrink-0">
+                      <Link
+                        href={categoryLink}
+                        onClick={() => setOpenMenu(null)}
+                        className="group flex items-center justify-between gap-2 border-b border-brand-line pb-2.5 text-[13px] font-semibold text-brand-ink transition hover:text-brand-accent"
+                      >
+                        {category.name}
+                        <ChevronRight size={14} className="shrink-0 text-brand-line transition group-hover:text-brand-accent" />
+                      </Link>
+                      <ul className="mt-3 space-y-2.5">
+                        {roots.map((item) => {
+                          const children = category.subcategories.filter((child) => child.parent === item.slug);
+                          return (
                             <li key={item.slug}>
                               <Link
-                                href={item.href || categoryHref(category.slug, item.slug)}
+                                href={subcategoryHref(category, item)}
                                 onClick={() => setOpenMenu(null)}
                                 className="group flex items-start gap-2 text-[13px] font-medium text-brand-muted transition hover:text-brand-accent"
                               >
                                 <span className="mt-[7px] h-1 w-1 shrink-0 rounded-full bg-brand-line transition group-hover:bg-brand-accent" aria-hidden="true" />
                                 <span className="min-w-0">{item.name}</span>
                               </Link>
+                              {children.length > 0 && (
+                                <ul className="ml-[3px] mt-2.5 space-y-2.5 border-l border-brand-line pl-4">
+                                  {children.map((child) => (
+                                    <li key={child.slug}>
+                                      <Link
+                                        href={subcategoryHref(category, child)}
+                                        onClick={() => setOpenMenu(null)}
+                                        className="group flex items-start gap-2 text-[12.5px] font-medium text-brand-muted transition hover:text-brand-accent"
+                                      >
+                                        <span className="mt-[7px] h-1 w-1 shrink-0 rounded-full bg-brand-line transition group-hover:bg-brand-accent" aria-hidden="true" />
+                                        <span className="min-w-0">{child.name}</span>
+                                      </Link>
+                                    </li>
+                                  ))}
+                                </ul>
+                              )}
                             </li>
-                          ))}
-                        </ul>
-                      </div>
-                    )}
-                    {parents.map((parent) => (
-                      <div key={parent.slug} className="w-[180px] shrink-0">
-                        <Link
-                          href={categoryHref(category.slug, parent.slug)}
-                          onClick={() => setOpenMenu(null)}
-                          className="group flex items-center justify-between gap-2 border-b border-brand-line pb-2.5 text-[13px] font-semibold text-brand-ink transition hover:text-brand-accent"
-                        >
-                          {parent.name}
-                          <ChevronRight size={14} className="shrink-0 text-brand-line transition group-hover:text-brand-accent" />
-                        </Link>
-                        <ul className="mt-3 space-y-2.5">
-                          {category.subcategories.filter((child) => child.parent === parent.slug).map((child) => (
-                            <li key={child.slug}>
-                              <Link
-                                href={categoryHref(category.slug, child.slug)}
-                                onClick={() => setOpenMenu(null)}
-                                className="group flex items-start gap-2 text-[13px] font-medium text-brand-muted transition hover:text-brand-accent"
-                              >
-                                <span className="mt-[7px] h-1 w-1 shrink-0 rounded-full bg-brand-line transition group-hover:bg-brand-accent" aria-hidden="true" />
-                                <span className="min-w-0">{child.name}</span>
-                              </Link>
-                            </li>
-                          ))}
-                        </ul>
-                      </div>
-                    ))}
+                          );
+                        })}
+                      </ul>
+                    </div>
                   </div>
 
                   {imageSrc && (
@@ -858,12 +844,7 @@ export default function Navbar({ initialBanner }) {
                 {categories.map((category) => {
                   const active = categoryIsActive(pathname, category);
                   const expanded = mobileCategory === category.slug;
-                  const leaves = category.subcategories.filter(
-                    (item) => !item.parent && !category.subcategories.some((child) => child.parent === item.slug)
-                  );
-                  const parents = category.subcategories.filter((item) =>
-                    category.subcategories.some((child) => child.parent === item.slug)
-                  );
+                  const roots = category.subcategories.filter((item) => !item.parent);
                   const imageSrc = category.image_url || category.image || category.hero?.image_url;
                   const categoryLink = `/categoria/${category.slug}`;
                   const totalItems = category.subcategories.length;
@@ -962,26 +943,27 @@ export default function Navbar({ initialBanner }) {
                               onClick={closeMobile}
                               showBadge={false}
                             />
-                            {leaves.map((subcategory) => (
-                              <MobileSubLink
-                                key={subcategory.slug}
-                                href={subcategoryHref(category, subcategory)}
-                                label={subcategory.name}
-                                active={currentPath === normalizePath(subcategoryHref(category, subcategory))}
-                                onClick={closeMobile}
-                              />
-                            ))}
-                            {parents.map((parent) => {
-                              const children = category.subcategories.filter((child) => child.parent === parent.slug);
-                              const parentActive =
-                                currentPath === normalizePath(subcategoryHref(category, parent)) ||
-                                children.some((child) => currentPath === normalizePath(subcategoryHref(category, child)));
-                              return (
-                                <div key={parent.slug} className="pt-1">
+                            {roots.map((item) => {
+                              const children = category.subcategories.filter((child) => child.parent === item.slug);
+                              const itemHref = subcategoryHref(category, item);
+                              const itemActive = currentPath === normalizePath(itemHref);
+                              if (!children.length) {
+                                return (
                                   <MobileSubLink
-                                    href={subcategoryHref(category, parent)}
-                                    label={parent.name}
-                                    active={parentActive}
+                                    key={item.slug}
+                                    href={itemHref}
+                                    label={item.name}
+                                    active={itemActive}
+                                    onClick={closeMobile}
+                                  />
+                                );
+                              }
+                              return (
+                                <div key={item.slug} className="pt-1">
+                                  <MobileSubLink
+                                    href={itemHref}
+                                    label={item.name}
+                                    active={itemActive}
                                     onClick={closeMobile}
                                   />
                                   <div className="ml-3 border-l border-brand-line pl-1.5">
@@ -990,7 +972,7 @@ export default function Navbar({ initialBanner }) {
                                         key={child.slug}
                                         href={subcategoryHref(category, child)}
                                         label={child.name}
-                                        active={currentPath === normalizePath(subcategoryHref(category, child))}
+                                        active={false}
                                         onClick={closeMobile}
                                       />
                                     ))}

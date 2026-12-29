@@ -23,7 +23,7 @@ import PageHeader from "@/components/seller/PageHeader";
 import FramingEditor, { SQUARE_FRAME_VIEWS } from "@/components/seller/FramingEditor";
 import FramedImage from "@/components/FramedImage";
 import { FRAMING_DEFAULTS, normalizeFraming } from "@/lib/carousel";
-import { categories, isLabelPrinterSubcategory, isValidHttpsUrl, printerTypes } from "@/lib/categories";
+import { categories, getProductSubcategories, isLabelPrinterSubcategory, isValidHttpsUrl, printerTypes } from "@/lib/categories";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import { uploadProductFile } from "@/lib/supabase/storage";
 import { processProductImage, roundImageCorners } from "@/lib/imageOptimize";
@@ -134,7 +134,7 @@ export default function AddProduct() {
     if (stepIndex === 1) {
       if (!name.trim() || name.trim().length > 160) return "Escribe un nombre de producto (máximo 160 caracteres).";
       if (!description.trim() || description.trim().length > 5000) return "Añade una descripción (máximo 5000 caracteres).";
-      if (!selectedCategory || (subcategory && !selectedCategory.subcategories.some((item) => item.slug === subcategory))) return "Selecciona una categoría válida.";
+      if (!selectedCategory || (subcategory && !getProductSubcategories(selectedCategory).some((item) => item.slug === subcategory))) return "Selecciona una categoría válida.";
     }
 
     if (stepIndex === 2) {
@@ -546,7 +546,7 @@ export default function AddProduct() {
                       setPrinterType("");
                     }} className={inputClass}>
                       <option value="">Sin subcategoría</option>
-                      {selectedCategory?.subcategories.map((item) => <option key={item.slug} value={item.slug}>{item.name}</option>)}
+                      {getProductSubcategories(selectedCategory).map((item) => <option key={item.slug} value={item.slug}>{item.name}</option>)}
                     </select>
                   </Field>
                 </div>

@@ -11,7 +11,6 @@ import SocialCarousel from "@/components/SocialCarousel";
 import CatalogTeaser from "@/components/CatalogTeaser";
 
 const tabs = [
-  { id: "featured", label: "Selección destacada" },
   { id: "new", label: "Novedades" },
   { id: "offers", label: "Ofertas" },
   { id: "social", label: "Redes" },
@@ -19,15 +18,12 @@ const tabs = [
 
 export default function HomeProducts({ socialPosts = [], showCatalog = true }) {
   const { products } = useAppContext();
-  const [activeTab, setActiveTab] = useState("featured");
+  const [activeTab, setActiveTab] = useState("new");
   const visibleProducts = useMemo(() => {
     if (activeTab === "offers") {
       return products.filter((product) => product.is_offer === true);
     }
-    if (activeTab === "new") {
-      return products.filter((product) => product.is_new === true).sort((a, b) => Number(b.date || 0) - Number(a.date || 0));
-    }
-    return products;
+    return products.filter((product) => product.is_new === true).sort((a, b) => Number(b.date || 0) - Number(a.date || 0));
   }, [activeTab, products]);
 
   return (

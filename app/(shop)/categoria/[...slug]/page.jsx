@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { Fragment, useMemo } from "react";
 import Image from "next/image";
 import { notFound, useParams } from "next/navigation";
 import ProductCard from "@/components/ProductCard";
@@ -9,7 +9,7 @@ import CategoryHero from "@/components/CategoryHero";
 import Loading from "@/components/Loading";
 import Container from "@/components/ui/Container";
 import { useAppContext } from "@/context/AppContext";
-import { getCategoryBySlug, normalizeProductCategory } from "@/lib/categories";
+import { getCategoryBySlug, isLabelPrinterSubcategory, normalizeProductCategory, printerTypes } from "@/lib/categories";
 
 export default function CategoryPage() {
   const { slug = [] } = useParams();
@@ -29,9 +29,46 @@ export default function CategoryPage() {
     const inCategory = products
       .map((product) => ({ product, ...normalizeProductCategory(product.category, product.subcategory) }))
       .filter((entry) => entry.category === category.slug);
-    const pick = (slugs) => inCategory.filter((entry) => slugs.includes(entry.subcategory)).map((entry) => entry.product);
+    const pick = (slugs, predicate) =>
+      inCategory
+        .filter((entry) => slugs.includes(entry.subcategory) && (!predicate || predicate(entry.product)))
+        .map((entry) => entry.product);
+
+    // Las impresoras de etiquetas se agrupan por su campo printer_type,
+    // siempre en el orden Portátiles → Escritorio → Industriales.
+    const labelPrinterGroups = (printers) => {
+      const groups = printerTypes.map((type) => ({
+        slug: type.slug,
+        name: type.name,
+        items: printers.filter((product) => product.printer_type === type.slug),
+      }));
+      const known = printerTypes.map((type) => type.slug);
+      const other = printers.filter((product) => !known.includes(product.printer_type));
+      return other.length ? [...groups, { slug: "otros", name: "Otros productos", items: other }] : groups;
+    };
 
     if (subcategory) {
+      if (isLabelPrinterSubcategory(category.slug, subcategory.slug)) {
+        const printers = pick([subcategory.slug]);
+        return [{
+          slug: subcategory.slug,
+          name: subcategory.name,
+          items: printers,
+          groups: labelPrinterGroups(printers),
+          single: true,
+        }];
+      }
+      const printerType = printerTypes.find(
+        (type) => type.slug === subcategory.slug && subcategory.parent === "impresoras-etiquetas"
+      );
+      if (printerType) {
+        return [{
+          slug: subcategory.slug,
+          name: subcategory.name,
+          items: pick(["impresoras-etiquetas"], (product) => product.printer_type === printerType.slug),
+          single: true,
+        }];
+      }
       const children = category.subcategories.filter((item) => item.parent === subcategory.slug);
       if (!children.length) return [{ slug: subcategory.slug, name: subcategory.name, items: pick([subcategory.slug]), single: true }];
       const own = pick([subcategory.slug]);
@@ -43,8 +80,21 @@ export default function CategoryPage() {
     const top = category.subcategories.filter((item) => !item.parent);
     const known = category.subcategories.map((item) => item.slug);
     const result = top.map((item) => {
-      const slugs = [item.slug, ...category.subcategories.filter((child) => child.parent === item.slug).map((child) => child.slug)];
-      return { slug: item.slug, name: item.name, items: pick(slugs) };
+      if (isLabelPrinterSubcategory(category.slug, item.slug)) {
+        const printers = pick([item.slug]);
+        return { slug: item.slug, name: item.name, items: printers, groups: labelPrinterGroups(printers) };
+      }
+      const children = category.subcategories.filter((child) => child.parent === item.slug);
+      const slugs = [item.slug, ...children.map((child) => child.slug)];
+      const items = pick(slugs);
+      if (!children.length) return { slug: item.slug, name: item.name, items };
+      return {
+        slug: item.slug,
+        name: item.name,
+        items,
+        ownItems: pick([item.slug]),
+        groups: children.map((child) => ({ slug: child.slug, name: child.name, items: pick([child.slug]) })),
+      };
     }).filter((section) => section.items.length);
     const others = inCategory.filter((entry) => !known.includes(entry.subcategory)).map((entry) => entry.product);
     return others.length ? [...result, { slug: "otros", name: "Otros productos", items: others }] : result;
@@ -61,11 +111,24 @@ export default function CategoryPage() {
       <CategoryHero category={category} subcategory={subcategory} />
 
       <div id="productos" className="scroll-mt-24">
-        {sections.length > 1 && (
+        {(sections.length > 1 || sections.some((section) => section.groups?.length)) && (
           <div className="border-b border-brand-line bg-white">
             <Container className="flex flex-wrap gap-2 py-5">
               {sections.map((section) => (
-                <a key={section.slug} href={`#${section.slug}`} className="inline-flex items-center border border-brand-line bg-white px-4 py-2.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-brand-ink transition hover:border-brand-ink hover:bg-brand-ink hover:text-white">{section.name}</a>
+                <Fragment key={section.slug}>
+                  {sections.length > 1 && (
+                    <a href={`#${section.slug}`} className="inline-flex items-center border border-brand-line bg-white px-4 py-2.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-brand-ink transition hover:border-brand-ink hover:bg-brand-ink hover:text-white">{section.name}</a>
+                  )}
+                  {section.groups?.map((group) => (
+                    <a
+                      key={`${section.slug}-${group.slug}`}
+                      href={`#${section.slug}-${group.slug}`}
+                      className={`inline-flex items-center border border-brand-line bg-white px-4 py-2.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-brand-ink transition hover:border-brand-ink hover:bg-brand-ink hover:text-white ${sections.length > 1 ? "ml-1" : ""}`}
+                    >
+                      {group.name}
+                    </a>
+                  ))}
+                </Fragment>
               ))}
             </Container>
           </div>
@@ -107,15 +170,44 @@ export default function CategoryPage() {
                 </Container>
               </div>
             )}
-            <Container>
-              {section.items.length ? (
-                <div className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-5 lg:grid-cols-4">
-                  {section.items.map((product) => <ProductCard key={product._id} product={product} />)}
-                </div>
-              ) : (
-                !section.single && <p className="mt-8 border border-brand-line bg-brand-sand px-5 py-6 text-sm text-brand-muted">Próximamente tendremos modelos en esta categoría.</p>
-              )}
-            </Container>
+            {section.groups ? (
+              <Container>
+                {section.ownItems?.length ? (
+                  <div className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-5 lg:grid-cols-4">
+                    {section.ownItems.map((product) => <ProductCard key={product._id} product={product} />)}
+                  </div>
+                ) : null}
+                {section.groups.map((group) => (
+                  <div key={group.slug} id={`${section.slug}-${group.slug}`} className="mt-8 scroll-mt-24 first:mt-8">
+                    <div className="flex items-end justify-between gap-4 border-b border-brand-line pb-3">
+                      <h3 className="font-display text-xl leading-none text-brand-ink md:text-2xl">{group.name}</h3>
+                      <span className="shrink-0 text-[10px] font-semibold uppercase tracking-[0.16em] text-brand-muted">
+                        {group.items.length} productos
+                      </span>
+                    </div>
+                    {group.items.length ? (
+                      <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-5 lg:grid-cols-4">
+                        {group.items.map((product) => <ProductCard key={product._id} product={product} />)}
+                      </div>
+                    ) : (
+                      <p className="mt-6 border border-brand-line bg-brand-sand px-5 py-6 text-sm text-brand-muted">
+                        Próximamente tendremos modelos en esta categoría.
+                      </p>
+                    )}
+                  </div>
+                ))}
+              </Container>
+            ) : (
+              <Container>
+                {section.items.length ? (
+                  <div className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-5 lg:grid-cols-4">
+                    {section.items.map((product) => <ProductCard key={product._id} product={product} />)}
+                  </div>
+                ) : (
+                  !section.single && <p className="mt-8 border border-brand-line bg-brand-sand px-5 py-6 text-sm text-brand-muted">Próximamente tendremos modelos en esta categoría.</p>
+                )}
+              </Container>
+            )}
           </section>
         ))}
       </div>

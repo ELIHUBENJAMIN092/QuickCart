@@ -9,7 +9,7 @@ import toast from "react-hot-toast";
 import { ArrowLeft, ImagePlus, Video } from "lucide-react";
 import { useParams } from "next/navigation";
 import { useAppContext } from "@/context/AppContext";
-import { categories, normalizeProductCategory } from "@/lib/categories";
+import { categories, getProductSubcategories, normalizeProductCategory } from "@/lib/categories";
 import Loading from "@/components/Loading";
 import PageHeader from "@/components/seller/PageHeader";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
@@ -79,7 +79,7 @@ export default function EditProduct() {
 
   const brandLogoPreview = useObjectUrl(brandLogoFile);
   const subcategories = useMemo(
-    () => categories.find((category) => category.slug === product.category)?.subcategories || [],
+    () => getProductSubcategories(categories.find((category) => category.slug === product.category)),
     [product.category]
   );
   const selectedCategoryIsValid = categories.some((category) => category.slug === product.category);

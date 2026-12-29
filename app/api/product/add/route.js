@@ -29,7 +29,7 @@ export async function POST(request) {
     const selectedCategory = categories.find((item) => item.slug === category);
     const validSubcategory =
       !subcategory ||
-      selectedCategory?.subcategories.some((item) => item.slug === subcategory);
+      selectedCategory?.subcategories.some((item) => item.slug === subcategory && !item.printerType);
     const imagePaths = body.imagePaths;
     const videoPath = body.videoPath || "";
     const catalogPath = body.catalogPath || "";

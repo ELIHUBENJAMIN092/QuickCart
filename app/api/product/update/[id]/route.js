@@ -34,7 +34,7 @@ export async function PUT(request, context) {
     const selectedCategory = categories.find((item) => item.slug === category);
     const validSubcategory =
       !subcategory ||
-      selectedCategory?.subcategories.some((item) => item.slug === subcategory);
+      selectedCategory?.subcategories.some((item) => item.slug === subcategory && !item.printerType);
     const imageSlots = Array.isArray(body.imageSlots) ? body.imageSlots : null;
     const videoPath = body.videoPath || "";
     const removeVideo = body.removeVideo === true;
